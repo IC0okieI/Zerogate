@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Zerogate.API/Zerogate.API.csproj" />
+    <Project Path="src/Zerogate.Core/Zerogate.Core.csproj" />
+    <Project Path="src/Zerogate.Data/Zerogate.Data.csproj" />
+  </Folder>
+</Solution>

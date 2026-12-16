@@ -1,0 +1,59 @@
+# Backend (.NET / ASP.NET Core)
+obj/
+*.suo
+*.user
+*.userosscache/
+project.lock.json
+project.assets.json
+packages/
+*.dll
+*.pdb
+*.tmp
+*.log
+.vs/
+*.slnx.backup
+*.slnf
+*.slnx.folders
+*.slnx.user
+# Build artifacts
+bin/
+# Frontend (Angular)
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+frontend/out-tsc/
+frontend/tsconfig.spec.json
+frontend/.prettierrc
+frontend/.editorconfig
+# Environment files
+.env
+.env.local
+.env.*.local
+backend/appsettings.json
+backend/appsettings.Development.json
+backend/appsettings.Production.json
+# IDE and Editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+# OS specific files
+.DS_Store
+Desktop.ini
+# Temporary files
+*.tmp
+*.temp
+*.log
+npm-debug.log*
+yarn-error.log
+# Azure DevOps
+.azure-pipelines/
+# NuGet cache
+nuget-cache/
+# Docker (if used)
+Dockerfile.docker-compose.override.yml
+# Secrets and keys
+secrets.json
+keys.json
