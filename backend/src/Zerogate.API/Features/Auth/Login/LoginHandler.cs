@@ -1,9 +1,8 @@
-using MediatR;
+using Mediator;
 using Zerogate.API.Extensions;
 using Zerogate.Core.Interfaces;
 
 namespace Zerogate.API.Features.Auth.Login;
-
 
 public class LoginHandler : IRequestHandler<LoginCommand, Result<TokenContainer>>
 {
@@ -21,7 +20,7 @@ public class LoginHandler : IRequestHandler<LoginCommand, Result<TokenContainer>
         _jwtService = jwtService;
     }
 
-    public async Task<Result<TokenContainer>> Handle(LoginCommand request, CancellationToken cancellationToken)
+    public async ValueTask<Result<TokenContainer>> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
         _logger.LogInformation("Handling login request for user: {Username}", request.Username);
 

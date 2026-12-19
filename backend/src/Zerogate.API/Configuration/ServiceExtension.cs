@@ -1,3 +1,4 @@
+using Mediator;
 using Zerogate.Core.Interfaces;
 using Zerogate.Core.Services;
 using Zerogate.Data.Interfaces;
@@ -21,10 +22,9 @@ public static class ServiceExtensions
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IJwtService, JwtService>();
 
-        // MediatR
-        services.AddMediatR(cfg => 
-            cfg.RegisterServicesFromAssembly(
-                typeof(ServiceExtensions).Assembly));
+        // Mediator (generated handlers; scoped lifetime for scoped DbContext/services)
+        services.AddMediator(options =>
+            options.ServiceLifetime = ServiceLifetime.Scoped);
 
         return services;
     }

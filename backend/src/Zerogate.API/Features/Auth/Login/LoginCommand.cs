@@ -1,4 +1,4 @@
-using MediatR;
+using Mediator;
 using Zerogate.API.Extensions;
 
 namespace Zerogate.API.Features.Auth.Login;
