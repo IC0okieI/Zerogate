@@ -13,7 +13,11 @@ public static class Permissions
     /// <summary>
     /// Contains permissions for managing user accounts.
     /// </summary>
-    public static readonly UserManagementPermissions UserManagement = new UserManagementPermissions();
+    public static readonly UserManagementPermissions User = new UserManagementPermissions();
+
+    public static readonly ProjectPermissions Project = new ProjectPermissions();
+
+    public static readonly AssetPermissions Asset = new AssetPermissions();
 
     /// <summary>
     /// Collects the permission definitions from all registered permission groups.
@@ -23,7 +27,9 @@ public static class Permissions
     {
         List<PermissionType> allPermissions = new List<PermissionType>();
         allPermissions.AddRange(General.All);
-        allPermissions.AddRange(UserManagement.All);
+        allPermissions.AddRange(User.All);
+        allPermissions.AddRange(Project.All);
+        allPermissions.AddRange(Asset.All);
         return allPermissions.ToArray();
     }
 }
