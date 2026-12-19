@@ -10,10 +10,62 @@ public class ApplicationDbContext : DbContext
     {
     }
 
+    public DbSet<Project> Projects => Set<Project>();
+    public DbSet<Asset> Assets => Set<Asset>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Project>(entity =>
+        {
+            entity.HasKey(p => p.Id);
+
+            entity.Property(p => p.Name)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            entity.Property(p => p.BasePath)
+                .IsRequired()
+                .HasMaxLength(1024);
+
+            entity.HasIndex(p => p.Name)
+                .IsUnique();
+
+            entity.HasMany(p => p.Assets)
+                .WithOne(a => a.Project)
+                .HasForeignKey(a => a.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Asset>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+
+            entity.Property(a => a.Name)
+                .IsRequired()
+                .HasMaxLength(512);
+
+            entity.Property(a => a.Extension)
+                .HasMaxLength(32);
+
+            entity.Property(a => a.Status)
+                .HasConversion<string>()
+                .HasMaxLength(32);
+
+            entity.Property(a => a.MimeType)
+                .HasConversion<string>()
+                .HasMaxLength(32);
+
+            entity.HasIndex(a => a.ProjectId);
+            entity.HasIndex(a => a.ParentId);
+
+            entity.HasOne<Asset>()
+                .WithMany()
+                .HasForeignKey(a => a.ParentId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 
     public override int SaveChanges() => SaveChanges(true);

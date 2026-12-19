@@ -1,8 +1,5 @@
 namespace Zerogate.Core.Settings;
 
-/// <summary>
-/// Represents the settings for JWT (JSON Web Token) authentication.
-/// </summary>
 public class JwtSettings
 {
     public string Secret { get; set; } = string.Empty;

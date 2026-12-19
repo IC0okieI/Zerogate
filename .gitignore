@@ -57,3 +57,7 @@ Dockerfile.docker-compose.override.yml
 # Secrets and keys
 secrets.json
 keys.json
+
+
+# EFCore Migrations
+Migrations/

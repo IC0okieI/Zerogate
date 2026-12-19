@@ -8,6 +8,11 @@ public class Asset : EntityBase
     public string Name { get; set; } = null!;
     public Guid? ParentId { get; set; }
     public bool IsDirectory { get; set; }
-    public string Extension { get; set; } = null!;
+    public string Extension { get; set; } = string.Empty;
     public AssetStatus Status { get; set; }
+    public DateTime StatusChangedAt { get; set; }
+    public MimeType MimeType { get; set; } = MimeType.Unknown;
+
+    public Guid ProjectId { get; set; }
+    public virtual Project Project { get; set; } = null!;
 }
