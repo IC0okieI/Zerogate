@@ -12,7 +12,7 @@ export class AuthService {
 
   async isAuthenticated(): Promise<boolean> {
     const res = await this.backendService.loginStatus();
-    if (res.success && res.data) {
+    if (res.success) {
       return true;
     }
     else {
@@ -22,7 +22,7 @@ export class AuthService {
         console
         // after refreshing token, check login status again
         const retryRes = await this.backendService.loginStatus();
-        if (retryRes.success && retryRes.data) {
+        if (retryRes.success) {
           return true;
         }
       }

@@ -1,0 +1,56 @@
+<section class="login-page" aria-labelledby="login-title">
+  <div class="login-card">
+    <header class="login-header">
+      <h1 id="login-title" class="login-title">Zerogate</h1>
+      <p class="login-subtitle">Sign in to your account.</p>
+    </header>
+
+    <form class="login-form" (submit)="login($event)">
+      <div class="form-field">
+        <label for="username">Username</label>
+        <input
+          id="username"
+          name="username"
+          type="text"
+          autocomplete="username"
+          required
+          [disabled]="uiState() === LoginUiState.Loading || uiState() === LoginUiState.Success"
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          [disabled]="uiState() === LoginUiState.Loading || uiState() === LoginUiState.Success"
+        />
+      </div>
+
+      @if (uiState() === LoginUiState.Failure) {
+        <div class="login-error" role="alert">
+          Account not found or the provided credentials are incorrect.
+        </div>
+      }
+
+      <button
+        type="submit"
+        class="login-submit"
+        [disabled]="uiState() === LoginUiState.Loading || uiState() === LoginUiState.Success"
+        [attr.aria-busy]="uiState() === LoginUiState.Loading"
+      >
+        @if (uiState() === LoginUiState.Loading) {
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <span>Signing in...</span>
+        } @else if (uiState() === LoginUiState.Success) {
+          <span>Signed in</span>
+        } @else {
+          <span>Sign in</span>
+        }
+      </button>
+    </form>
+  </div>
+</section>

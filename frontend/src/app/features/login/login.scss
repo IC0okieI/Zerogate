@@ -1,0 +1,108 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+.login-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--space-24);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: var(--space-32);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+}
+
+.login-header {
+  margin-bottom: var(--space-24);
+}
+
+.login-title {
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+}
+
+.login-subtitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-base);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.form-field label {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+}
+
+.login-error {
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid color-mix(in srgb, var(--color-status-rejected-text) 35%, transparent);
+  border-radius: var(--radius-input);
+  background-color: var(--color-status-rejected-bg);
+  color: var(--color-status-rejected-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-base);
+}
+
+.login-submit {
+  width: 100%;
+  margin-top: var(--space-8);
+}
+
+.login-submit:disabled {
+  cursor: progress;
+  opacity: 1;
+}
+
+.loading-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, var(--color-on-primary) 35%, transparent);
+  border-top-color: var(--color-on-primary);
+  border-radius: 50%;
+  animation: spinner-rotate 0.8s linear infinite;
+}
+
+@keyframes spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-page {
+    padding: var(--space-16);
+  }
+
+  .login-card {
+    padding: var(--space-24);
+  }
+}

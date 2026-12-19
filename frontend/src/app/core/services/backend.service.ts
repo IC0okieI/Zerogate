@@ -28,7 +28,7 @@ export class BackendService {
     }
 
     async refresh(): Promise<BackendResult<null>> {
-        return await this.get<null>('auth/refresh', false);
+        return await this.post<null>('auth/refresh', false);
     }
 
     async loginStatus(): Promise<BackendResult<null>> {
@@ -52,6 +52,7 @@ export class BackendService {
                 return await this.get<T>(endpoint, true, tries + 1);
             }
             else if (tries >= this.MAX_RETRIES) {
+                console.log('Max retries reached for ' + endpoint + '. Redirecting to login.');
                 this.router.navigate(['/login']);
 
                 let result: BackendResult<T> = {
@@ -88,6 +89,7 @@ export class BackendService {
                 return await this.post<T>(endpoint, body, true, tries + 1);
             }
             else if (tries >= this.MAX_RETRIES) {
+                console.log('Max retries reached for ' + endpoint + '. Redirecting to login.');
                 this.router.navigate(['/login']);
 
                 let result: BackendResult<T> = {
@@ -123,6 +125,7 @@ export class BackendService {
                 return await this.delete<T>(endpoint, true, tries + 1);
             }
             else if (tries >= this.MAX_RETRIES) {
+                console.log('Max retries reached for ' + endpoint + '. Redirecting to login.');
                 this.router.navigate(['/login']);
 
                 let result: BackendResult<T> = {
