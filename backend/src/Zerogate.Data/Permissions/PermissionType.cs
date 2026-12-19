@@ -1,4 +1,4 @@
-namespace Zerogate.Data.Permissions;
+namespace Zerogate.Data.Perms;
 
 /// <summary>
 /// Defines a permission by its name and human-readable description.

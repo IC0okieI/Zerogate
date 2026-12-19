@@ -1,4 +1,4 @@
-namespace Zerogate.Data.Permissions;
+namespace Zerogate.Data.Perms;
 
 /// <summary>
 /// Provides access to the application's permission definitions, grouped by feature.

@@ -1,4 +1,4 @@
-using Zerogate.Data.Permissions;
+using Zerogate.Data.Perms;
 
 namespace Zerogate.Core.Interfaces;
 

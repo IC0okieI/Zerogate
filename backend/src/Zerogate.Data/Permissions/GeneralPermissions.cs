@@ -1,4 +1,4 @@
-namespace Zerogate.Data.Permissions;
+namespace Zerogate.Data.Perms;
 
 public class GeneralPermissions
 {

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 using Zerogate.Data.Entities;
 using Zerogate.Data.EntityFramework;
 using Zerogate.Data.Interfaces;
-using Zerogate.Data.Permissions;
+using Zerogate.Data.Perms;
 
 namespace Zerogate.Data.Repositories;
 

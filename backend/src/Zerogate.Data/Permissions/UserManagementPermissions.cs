@@ -1,4 +1,4 @@
-namespace Zerogate.Data.Permissions;
+namespace Zerogate.Data.Perms;
 
 /// <summary>
 /// Defines permissions for managing any other registered user account.

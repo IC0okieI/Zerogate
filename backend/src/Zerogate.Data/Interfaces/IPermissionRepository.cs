@@ -1,5 +1,5 @@
 using Zerogate.Data.Entities;
-using Zerogate.Data.Permissions;
+using Zerogate.Data.Perms;
 
 namespace Zerogate.Data.Interfaces;
 

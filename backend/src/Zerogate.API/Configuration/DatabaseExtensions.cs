@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Zerogate.Data.EntityFramework;
-using Zerogate.Data.Seeding;
 
 namespace Zerogate.API.Configuration;
 

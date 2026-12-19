@@ -1,6 +1,6 @@
 using Zerogate.Core.Interfaces;
 using Zerogate.Data.Interfaces;
-using Zerogate.Data.Permissions;
+using Zerogate.Data.Perms;
 
 namespace Zerogate.Core.Services;
 
