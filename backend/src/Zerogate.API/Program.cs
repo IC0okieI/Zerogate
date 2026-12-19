@@ -11,6 +11,8 @@ builder.Services.AddZerogateAuthentication(builder.Configuration);
 builder.Services.AddZerogateDatabase(builder.Configuration);
 builder.Services.AddZerogateSwagger();
 builder.Services.AddZerogateApplicationConfiguration(builder.Environment);
+builder.Services.AddZerogateWebDAV(builder.Configuration);
+builder.Services.AddZerogateS3(builder.Configuration);
 // builder.Services.AddZerogateRateLimiting(); // TODO: Add rate limiting
 
 
