@@ -8,5 +8,6 @@ namespace Zerogate.Core.Interfaces
         string GenerateAccessToken(UserDto user);
         string GenerateRefreshToken(UserDto user);
         bool ValidateToken(string token, out ClaimsPrincipal? claimsPrincipal);
+        bool ValidateRefreshToken(string token, out ClaimsPrincipal? claimsPrincipal);
     }
 }

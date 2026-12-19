@@ -16,6 +16,10 @@ namespace Zerogate.Core.Services;
 /// </summary>
 public class JwtService : IJwtService
 {
+    public const string TokenTypeClaim = "token_type";
+    public const string AccessTokenType = "access";
+    public const string RefreshTokenType = "refresh";
+
     private readonly JwtSettings _jwtSettings;
     private readonly ILogger<JwtService> _logger;
 
@@ -46,7 +50,8 @@ public class JwtService : IJwtService
         var claims = new List<Claim>
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new Claim(TokenTypeClaim, AccessTokenType)
         };
 
         var tokenDescriptor = new SecurityTokenDescriptor
@@ -85,7 +90,8 @@ public class JwtService : IJwtService
         var claims = new List<Claim>
         {
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new Claim(TokenTypeClaim, RefreshTokenType)
         };
 
         var tokenDescriptor = new SecurityTokenDescriptor
@@ -117,6 +123,7 @@ public class JwtService : IJwtService
 
             principal = null;
             var tokenHandler = new JwtSecurityTokenHandler();
+            tokenHandler.MapInboundClaims = false;
             if (string.IsNullOrEmpty(_jwtSettings.Secret))
             {
                 throw new InvalidOperationException("JWT Secret key is not configured");
@@ -142,5 +149,27 @@ public class JwtService : IJwtService
         {
             return false;
         }
+    }
+
+    /// <summary>
+    /// Validates a refresh token and checks that it is a refresh token.
+    /// </summary>
+    /// <param name="token"></param>
+    /// <param name="principal"></param>
+    /// <returns>True if the refresh token is valid; otherwise, false.</returns>
+    public bool ValidateRefreshToken(string token, out ClaimsPrincipal? principal)
+    {
+        if (!ValidateToken(token, out principal))
+        {
+            return false;
+        }
+
+        if (principal?.FindFirst(TokenTypeClaim)?.Value != RefreshTokenType)
+        {
+            principal = null;
+            return false;
+        }
+
+        return true;
     }
 }

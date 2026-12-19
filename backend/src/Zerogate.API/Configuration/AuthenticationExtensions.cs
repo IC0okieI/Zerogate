@@ -56,6 +56,12 @@ public static class AuthenticationExtensions
                         context.Fail("Invalid account claims.");
                         return;
                     }
+
+                    if (context.Principal?.FindFirst(JwtService.TokenTypeClaim)?.Value != JwtService.AccessTokenType)
+                    {
+                        context.Fail("Invalid token type.");
+                        return;
+                    }
                 },
                 OnChallenge = async context =>
                 {
