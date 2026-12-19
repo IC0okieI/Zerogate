@@ -19,7 +19,8 @@ namespace Zerogate.API.Configuration
                     AppContext.BaseDirectory,
                     xmlFile);
 
-                options.IncludeXmlComments(xmlPath);
+                if (File.Exists(xmlPath))
+                    options.IncludeXmlComments(xmlPath);
 
                 options.SwaggerDoc(
                     "v1",

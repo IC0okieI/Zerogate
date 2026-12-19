@@ -14,9 +14,17 @@ public static class ServiceExtensions
 
         // repositories
         services.AddScoped<IPermissionRepository, PermissionRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
 
         // services
         services.AddScoped<IPermissionService, PermissionService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IJwtService, JwtService>();
+
+        // MediatR
+        services.AddMediatR(cfg => 
+            cfg.RegisterServicesFromAssembly(
+                typeof(ServiceExtensions).Assembly));
 
         return services;
     }
