@@ -34,7 +34,7 @@ public class ApplicationDbContext : DbContext
                 .IsRequired()
                 .HasMaxLength(200);
 
-            entity.Property(p => p.BasePath)
+            entity.Property(p => p.NameOnDisk)
                 .IsRequired()
                 .HasMaxLength(1024);
 
