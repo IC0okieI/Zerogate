@@ -1,1 +1,89 @@
-<app-placeholder></app-placeholder>
+<div class="app-shell">
+  <app-header></app-header>
+
+  <section class="workspace-header" aria-label="Project controls">
+    <div class="project-summary">
+      <span class="project-label">Current project</span>
+      <h1 class="project-name">{{ currentProjectName }}</h1>
+    </div>
+
+    <div class="workspace-controls">
+      <select
+        class="status-filter"
+        [value]="filters.statusFilter()"
+        (change)="onStatusFilterChange($event)"
+        aria-label="Filter assets by status"
+      >
+        <option value="all">All statuses</option>
+        <option value="New">New</option>
+        <option value="ReadyForImport">Ready for import</option>
+        <option value="Imported">Imported</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+
+      <div class="view-toggle" role="group" aria-label="Asset view">
+        <button
+          type="button"
+          class="view-button"
+          [attr.aria-pressed]="filters.viewMode() === 'tree'"
+          (click)="setViewMode('tree')"
+          title="File tree view"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M4 6h6M4 12h6M4 18h6M14 6h6M14 12h6M14 18h6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span>Tree</span>
+        </button>
+
+        <button
+          type="button"
+          class="view-button"
+          [attr.aria-pressed]="filters.viewMode() === 'list'"
+          (click)="setViewMode('list')"
+          title="File list view"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span>List</span>
+        </button>
+      </div>
+
+      <div class="search-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.75" />
+          <path
+            d="m16 16 4 4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+          />
+        </svg>
+        <input
+          type="search"
+          placeholder="Search assets"
+          [value]="filters.searchQuery()"
+          (input)="onSearchInput($event)"
+          aria-label="Search assets"
+        />
+      </div>
+    </div>
+  </section>
+
+  <main class="app-main">
+    <app-filesystem></app-filesystem>
+  </main>
+</div>

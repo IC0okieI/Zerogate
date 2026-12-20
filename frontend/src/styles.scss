@@ -219,7 +219,7 @@ button:disabled {
   opacity: 0.55;
 }
 
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+input:where(:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file'])),
 textarea,
 select {
   width: 100%;
@@ -235,7 +235,7 @@ select {
     color var(--transition-fast);
 }
 
-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus-visible,
+input:where(:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file'])):focus-visible,
 textarea:focus-visible,
 select:focus-visible {
   border-color: var(--color-accent);

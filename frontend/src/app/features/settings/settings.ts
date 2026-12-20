@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { AppHeader } from "../../shared/components/header/header";
 import { ProjectService } from "../../core/services/project.service";
 import { ProjectDto } from "../../core/models/project";
 
 @Component({
     selector: 'settings-component',
-    imports: [FormsModule],
+    imports: [FormsModule, AppHeader],
     templateUrl: './settings.html',
     styleUrl: './settings.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -184,6 +185,7 @@ export class SettingsComponent implements OnInit {
         this.canEditCurrentProject.set(false);
 
         if (!project) {
+            console.warn(`Selected project with ID ${projectId} not found.`);
             return;
         }
 
