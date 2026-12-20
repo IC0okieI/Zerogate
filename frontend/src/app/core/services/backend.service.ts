@@ -36,7 +36,7 @@ export class BackendService {
     }
 
 
-    private async get<T>(endpoint: string, retry = true, tries = 0): Promise<BackendResult<T>> {
+    async get<T>(endpoint: string, retry = true, tries = 0): Promise<BackendResult<T>> {
         try {
             let result = await firstValueFrom(this.http.get(
                 environment.apiUrl + endpoint,
@@ -72,7 +72,7 @@ export class BackendService {
         }
     }
 
-    private async post<T>(endpoint: string, body: any, retry = true, tries = 0): Promise<BackendResult<T>> {
+    async post<T>(endpoint: string, body: any, retry = true, tries = 0): Promise<BackendResult<T>> {
         try {
             let result = await firstValueFrom(this.http.post(
                 environment.apiUrl + endpoint,
@@ -109,7 +109,7 @@ export class BackendService {
         }
     }
 
-    private async delete<T>(endpoint: string, retry = true, tries = 0): Promise<BackendResult<T>> {
+    async delete<T>(endpoint: string, retry = true, tries = 0): Promise<BackendResult<T>> {
         try {
             let result = await firstValueFrom(this.http.delete(
                 environment.apiUrl + endpoint,

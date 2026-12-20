@@ -1,0 +1,120 @@
+<section class="settings-page">
+  <header class="page-header">
+    <h1>Settings</h1>
+    <p>Manage your projects and application preferences.</p>
+  </header>
+
+  <section class="settings-section" aria-labelledby="projects-heading" [attr.aria-busy]="isLoading()">
+    <div class="section-header">
+      <div class="section-heading">
+        <h2 id="projects-heading">Projects</h2>
+        <p>Choose the project you want to work in.</p>
+      </div>
+
+      @if (canCreateProjects()) {
+        <button type="button" class="button-secondary" (click)="openCreateForm()" [disabled]="isLoading()">
+          New project
+        </button>
+      }
+    </div>
+
+    @if (isLoading()) {
+      <p class="status-text">Loading projects...</p>
+    } @else if (loadError()) {
+      <div class="settings-error" role="alert">{{ loadError() }}</div>
+    } @else if (projects().length === 0) {
+      <p class="status-text">No projects yet.</p>
+    } @else {
+      <div class="project-controls">
+        <div class="form-field">
+          <label for="current-project">Current project</label>
+          <select id="current-project" [value]="selectedProjectId()" (change)="onProjectSelected($event)">
+            @for (project of projects(); track project.id) {
+              <option [value]="project.id">{{ project.name }}</option>
+            }
+          </select>
+        </div>
+
+        @if (canEditCurrentProject()) {
+          <button type="button" class="button-secondary" (click)="openEditForm()">Edit project</button>
+        }
+      </div>
+    }
+
+    @if (showCreateForm()) {
+      <form class="inline-form" (submit)="createProject($event)" #createForm="ngForm">
+        <h3>New project</h3>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="create-name">Name</label>
+            <input
+              id="create-name"
+              name="createName"
+              type="text"
+              autocomplete="off"
+              [(ngModel)]="createName"
+              required
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="create-name-on-disk">Name on disk</label>
+            <input
+              id="create-name-on-disk"
+              name="createNameOnDisk"
+              type="text"
+              autocomplete="off"
+              [(ngModel)]="createNameOnDisk"
+              required
+            />
+          </div>
+        </div>
+
+        @if (createError()) {
+          <div class="settings-error" role="alert">{{ createError() }}</div>
+        }
+
+        <div class="form-actions">
+          <button type="button" class="button-secondary" (click)="cancelCreate()" [disabled]="isCreating()">
+            Cancel
+          </button>
+          <button type="submit" [disabled]="isCreating() || createForm.invalid">
+            {{ isCreating() ? 'Creating...' : 'Create project' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (showEditForm()) {
+      <form class="inline-form" (submit)="saveProjectName($event)" #editForm="ngForm">
+        <h3>Edit project</h3>
+
+        <div class="form-field">
+          <label for="edit-name">Project name</label>
+          <input
+            id="edit-name"
+            name="editName"
+            type="text"
+            autocomplete="off"
+            [(ngModel)]="editName"
+            required
+          />
+        </div>
+
+        @if (editError()) {
+          <div class="settings-error" role="alert">{{ editError() }}</div>
+        }
+
+        <div class="form-actions">
+          <button type="button" class="button-secondary" (click)="cancelEdit()" [disabled]="isSaving()">
+            Cancel
+          </button>
+          <button type="submit" [disabled]="isSaving() || editForm.invalid">
+            {{ isSaving() ? 'Saving...' : 'Save changes' }}
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+</section>
