@@ -55,13 +55,13 @@ public class RescanRootFolderHandler : IRequestHandler<RescanRootFolderCommand, 
         }
 
         var items = await _webDavService.ListDirectoryAsync(project.NameOnDisk);
-        var dbAssets = (await _assetRepository.ListRootFolderAsync(request.ProjectId)).ToList();
+        var assets = await _assetRepository.ListRootFolderAsync(request.ProjectId);
 
         var diskNames = items.Select(i => i.DisplayName).ToHashSet(StringComparer.Ordinal);
-        var dbNames = dbAssets.Select(a => a.Name).ToHashSet(StringComparer.Ordinal);
+        var dbNames = assets.Select(a => a.Name).ToHashSet(StringComparer.Ordinal);
 
         // Remove assets that are in the database but not on the disk.
-        foreach (var asset in dbAssets.Where(a => !diskNames.Contains(a.Name)))
+        foreach (var asset in assets.Where(a => !diskNames.Contains(a.Name)))
         {
             await _assetRepository.DeleteAssetAsync(request.ProjectId, asset.Id);
         }
@@ -72,10 +72,10 @@ public class RescanRootFolderHandler : IRequestHandler<RescanRootFolderCommand, 
             await _assetRepository.CreateAssetAsync(AssetMapping.FromWebDavItem(item, request.ProjectId, null));
         }
 
-        var assets = (await _assetRepository.ListRootFolderAsync(request.ProjectId)).ToList();
+        assets = await _assetRepository.ListRootFolderAsync(request.ProjectId);
         _logger.LogInformation(
             "Rescanned root folder for project {ProjectId}. Disk items: {DiskCount}, database items: {DbCount}.",
-            request.ProjectId, items.Length, assets.Count);
+            request.ProjectId, items.Length, assets.Count());
 
         return Result<IEnumerable<AssetDto>>.Ok(assets);
     }

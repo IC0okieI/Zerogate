@@ -68,6 +68,8 @@ public class ListRootFolderHandler : IRequestHandler<ListRootFolderCommand, Resu
             {
                 await _assetRepository.CreateAssetAsync(AssetMapping.FromWebDavItem(item, request.ProjectId, null));
             }
+
+            assets = await _assetRepository.ListRootFolderAsync(request.ProjectId);
         }
 
         return Result<IEnumerable<AssetDto>>.Ok(assets);

@@ -54,10 +54,10 @@ public class ListFolderByIdHandler : IRequestHandler<ListFolderByIdCommand, Resu
             return Result<IEnumerable<AssetDto>>.Failure(DefaultErrors.NotFound);
         }
 
-        var assets = (await _assetRepository.ListFolderAsync(request.ProjectId, request.FolderId)).ToList();
+        var assets = await _assetRepository.ListFolderAsync(request.ProjectId, request.FolderId);
 
         // if the folder has no assets in the database; rescan the directory and return the new list of assets.
-        if (assets.Count == 0)
+        if (assets.Count() == 0)
         {
             var project = await _projectRepository.GetProjectByIdAsync(request.ProjectId);
             if (project is null)
@@ -77,7 +77,7 @@ public class ListFolderByIdHandler : IRequestHandler<ListFolderByIdCommand, Resu
                 await _assetRepository.CreateAssetAsync(AssetMapping.FromWebDavItem(item, request.ProjectId, request.FolderId));
             }
 
-            assets = (await _assetRepository.ListFolderAsync(request.ProjectId, request.FolderId)).ToList();
+            assets = await _assetRepository.ListFolderAsync(request.ProjectId, request.FolderId);
         }
 
         return Result<IEnumerable<AssetDto>>.Ok(assets);
