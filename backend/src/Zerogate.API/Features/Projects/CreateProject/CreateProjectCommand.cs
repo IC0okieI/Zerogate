@@ -6,12 +6,12 @@ namespace Zerogate.API.Features.Projects.CreateProject;
 
 public class CreateProjectCommand : IRequest<Result<ProjectDto>>
 {
-    public Guid ProjectId { get; set; }
-    public string NameOnDisk { get; set; } = null!;
+    public string Name { get; set; } = string.Empty;
+    public string NameOnDisk { get; set; } = string.Empty;
 
-    public CreateProjectCommand(Guid projectId, string nameOnDisk)
-    {
-        ProjectId = projectId;
-        NameOnDisk = nameOnDisk;
-    }
+    // public CreateProjectCommand(string name, string nameOnDisk)
+    // {
+    //     Name = name;
+    //     NameOnDisk = nameOnDisk;
+    // }
 }

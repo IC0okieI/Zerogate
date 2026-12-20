@@ -13,6 +13,9 @@ public static class ServiceExtensions
         // controllers
         services.AddControllers();
 
+        // HTTP context access (used by UserContext)
+        services.AddHttpContextAccessor();
+
         // repositories
         services.AddScoped<IPermissionRepository, PermissionRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
@@ -22,6 +25,8 @@ public static class ServiceExtensions
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IJwtService, JwtService>();
+        services.AddScoped<IWebDavService, WebDavService>();
+        services.AddScoped<IS3Service, S3Service>();
         services.AddScoped<IUserContext, UserContext>();
 
         // Mediator (generated handlers; scoped lifetime for scoped DbContext/services)

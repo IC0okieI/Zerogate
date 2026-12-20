@@ -40,7 +40,7 @@ public class CreateProjectController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "An error occurred while creating project {ProjectId}.", request.ProjectId);
+            _logger.LogError(ex, "An error occurred while creating project {ProjectName}.", request.Name);
             return Result<ProjectDto>.Failure(DefaultErrors.InternalServerError).ToActionResult();
         }
     }

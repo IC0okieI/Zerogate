@@ -8,6 +8,7 @@
       <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
       <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.12" />
       <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+      <PackageReference Include="WebDAVClient" Version="3.3.0" />
   </ItemGroup>
 
   <PropertyGroup>
