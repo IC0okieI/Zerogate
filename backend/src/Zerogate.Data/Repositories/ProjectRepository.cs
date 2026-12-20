@@ -33,6 +33,7 @@ public class ProjectRepository : IProjectRepository
 
         var entity = new Project
         {
+            Id = projectDto.Id == Guid.Empty ? Guid.NewGuid() : projectDto.Id,
             Name = projectDto.Name,
             NameOnDisk = projectDto.NameOnDisk
         };
