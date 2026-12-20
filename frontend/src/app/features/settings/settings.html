@@ -30,7 +30,13 @@
       <div class="project-controls">
         <div class="form-field">
           <label for="current-project">Current project</label>
-          <select id="current-project" [value]="selectedProjectId()" (change)="onProjectSelected($event)">
+          <select
+            id="current-project"
+            name="currentProject"
+            [ngModel]="selectedProjectId()"
+            (ngModelChange)="onProjectSelected($event)"
+          >
+            <option value="">No project selected</option>
             @for (project of projects(); track project.id) {
               <option [value]="project.id">{{ project.name }}</option>
             }

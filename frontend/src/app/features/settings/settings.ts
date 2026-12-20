@@ -38,8 +38,7 @@ export class SettingsComponent implements OnInit {
         void this.loadProjects();
     }
 
-    onProjectSelected(event: Event): void {
-        const projectId = (event.target as HTMLSelectElement).value;
+    onProjectSelected(projectId: string): void {
         void this.selectProject(projectId);
     }
 
@@ -164,7 +163,7 @@ export class SettingsComponent implements OnInit {
         this.projects.set(projects);
 
         const previouslySelected = this.projectService.currentSelectedProject;
-        const initialProject = projects.find(project => project.id === previouslySelected?.id) ?? projects[0] ?? null;
+        const initialProject = projects.find(project => project.id === previouslySelected?.id) ?? null;
 
         if (initialProject) {
             await this.selectProject(initialProject.id);
@@ -185,7 +184,10 @@ export class SettingsComponent implements OnInit {
         this.canEditCurrentProject.set(false);
 
         if (!project) {
-            console.warn(`Selected project with ID ${projectId} not found.`);
+            if (projectId) {
+                console.warn(`Selected project with ID ${projectId} not found.`);
+            }
+
             return;
         }
 
