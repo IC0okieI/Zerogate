@@ -15,4 +15,30 @@ public class Asset : EntityBase
 
     public Guid ProjectId { get; set; }
     public virtual Project Project { get; set; } = null!;
+
+
+    public AssetDto ToDto()
+    {
+        return new AssetDto
+        {
+            Id = this.Id,
+            Name = this.Name,
+            ParentId = this.ParentId,
+            IsDirectory = this.IsDirectory,
+            Extension = this.Extension,
+            Status = this.Status,
+            StatusChangedAt = this.StatusChangedAt,
+            MimeType = this.MimeType,
+            ProjectId = this.ProjectId
+        };
+    }
+}
+
+
+public static class AssetExtensions
+{
+    public static IEnumerable<AssetDto> ToDtoList(this IEnumerable<Asset> assets)
+    {
+        return assets.Select(a => a.ToDto());
+    }
 }

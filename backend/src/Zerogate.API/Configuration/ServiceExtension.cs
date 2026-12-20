@@ -20,6 +20,7 @@ public static class ServiceExtensions
         services.AddScoped<IPermissionRepository, PermissionRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAssetRepository, AssetRepository>();
 
         // services
         services.AddScoped<IPermissionService, PermissionService>();
