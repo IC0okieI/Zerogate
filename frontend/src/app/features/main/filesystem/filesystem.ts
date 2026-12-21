@@ -54,7 +54,7 @@ export class FilesystemComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.currentProject) {
-      void this.assets.ensureProject(this.currentProject.id);
+      void this.assets.openWorkspace(this.currentProject.id);
     }
   }
 

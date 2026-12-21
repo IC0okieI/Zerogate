@@ -12,6 +12,7 @@ export class AssetService {
   private readonly nodes = new Map<string, WritableSignal<AssetNode>>();
   private readonly children = new Map<string, WritableSignal<readonly string[]>>();
   private readonly pendingFolderLoads = new Map<string, Promise<void>>();
+  private readonly folderRequestVersions = new Map<string, number>();
 
   private readonly _rootIds = signal<readonly string[]>([]);
   private readonly _rootLoading = signal(false);
@@ -30,24 +31,23 @@ export class AssetService {
   readonly projectId = this._projectId.asReadonly();
   readonly dataVersion = this._dataVersion.asReadonly();
 
-  async ensureProject(projectId: string): Promise<void> {
-    if (this.activeProjectId !== projectId) {
-      this.clearState();
-      this.activeProjectId = projectId;
-      this._projectId.set(projectId);
-    } else if (this._loaded() || this._rootLoading()) {
-      return;
-    }
-
+  async openWorkspace(projectId: string): Promise<void> {
+    this.clearState();
+    this.activeProjectId = projectId;
+    this._projectId.set(projectId);
     await this.loadRoot(projectId);
   }
 
   async refreshRoot(): Promise<void> {
-    if (!this.activeProjectId) {
+    const projectId = this.activeProjectId;
+    if (!projectId) {
       return;
     }
 
-    await this.loadRoot(this.activeProjectId);
+    this.clearState();
+    this.activeProjectId = projectId;
+    this._projectId.set(projectId);
+    await this.loadRoot(projectId);
   }
 
   getNode(assetId: string): AssetNode | undefined {
@@ -122,7 +122,7 @@ export class AssetService {
     }
 
     if (node.isExpanded) {
-      nodeSignal.update((current) => ({ ...current, isExpanded: false }));
+      this.collapseFolder(folderId, nodeSignal);
       return;
     }
 
@@ -156,22 +156,40 @@ export class AssetService {
       return;
     }
 
-    const pending = this.pendingFolderLoads.get(folderId);
-    if (pending) {
-      await pending;
-    }
-
+    this.invalidateFolderRequest(folderId);
+    this.clearDescendants(folderId);
     nodeSignal.update((current) => ({
       ...current,
       childrenLoaded: false,
       childrenError: null,
+      isLoading: false,
     }));
-    await this.loadFolder(folderId);
+
+    if (nodeSignal().isExpanded) {
+      await this.loadFolder(folderId);
+    }
   }
 
   upsertAsset(dto: AssetApiDto): void {
     const asset = normalizeAssetDto(dto);
-    const existing = this.nodes.get(asset.id)?.();
+    const existingSignal = this.nodes.get(asset.id);
+    const existing = existingSignal?.();
+
+    if (!existing && !this.canStoreChildrenFor(asset.parentId)) {
+      return;
+    }
+
+    if (
+      existing &&
+      existing.parentId !== asset.parentId &&
+      !this.canStoreChildrenFor(asset.parentId)
+    ) {
+      this.detachChild(existing.parentId, asset.id);
+      this.removeSubtree(asset.id);
+      this.bumpDataVersion();
+      return;
+    }
+
     const previousParentId = existing ? existing.parentId : null;
 
     this.syncNode(asset);
@@ -211,6 +229,13 @@ export class AssetService {
       return;
     }
 
+    if (!this.canStoreChildrenFor(newParentId)) {
+      this.detachChild(node.parentId, assetId);
+      this.removeSubtree(assetId);
+      this.bumpDataVersion();
+      return;
+    }
+
     this.detachChild(node.parentId, assetId);
     nodeSignal.update((current) => ({ ...current, parentId: newParentId }));
     this.attachChild(newParentId, assetId);
@@ -218,16 +243,26 @@ export class AssetService {
   }
 
   replaceFolderChildren(folderId: string | null, dtos: readonly AssetApiDto[]): void {
-    this.replaceChildren(folderId, dtos);
-
-    if (folderId !== null) {
-      this.nodes.get(folderId)?.update((current) => ({
-        ...current,
-        childrenLoaded: true,
-        isLoading: false,
-        childrenError: null,
-      }));
+    if (folderId === null) {
+      this.replaceChildren(null, dtos);
+      return;
     }
+
+    const nodeSignal = this.nodes.get(folderId);
+    const node = nodeSignal?.();
+
+    if (!nodeSignal || !node?.isDirectory || !node.isExpanded || !node.childrenLoaded) {
+      return;
+    }
+
+    this.invalidateFolderRequest(folderId);
+    this.replaceChildren(folderId, dtos);
+    nodeSignal.update((current) => ({
+      ...current,
+      childrenLoaded: true,
+      isLoading: false,
+      childrenError: null,
+    }));
   }
 
   expandVisibleBranches(statusFilter: AssetStatusFilter, query: string): void {
@@ -296,7 +331,7 @@ export class AssetService {
     const nodeSignal = this.nodes.get(folderId);
     const projectId = this.activeProjectId;
 
-    if (!nodeSignal || !projectId || nodeSignal().childrenLoaded) {
+    if (!nodeSignal || !projectId || !nodeSignal().isExpanded || nodeSignal().childrenLoaded) {
       return;
     }
 
@@ -311,18 +346,25 @@ export class AssetService {
       childrenError: null,
     }));
 
-    const promise = this.fetchFolder(projectId, folderId, this.requestVersion);
+    const version = this.requestVersion;
+    const token = this.nextFolderRequestVersion(folderId);
+    const promise = this.fetchFolder(projectId, folderId, version, token);
     this.pendingFolderLoads.set(folderId, promise);
     await promise;
   }
 
-  private async fetchFolder(projectId: string, folderId: string, version: number): Promise<void> {
+  private async fetchFolder(
+    projectId: string,
+    folderId: string,
+    version: number,
+    token: number,
+  ): Promise<void> {
     try {
       const result = await this.backend.get<AssetApiDto[]>(
         `projects/${projectId}/assets/folder/${folderId}/list`,
       );
 
-      if (version !== this.requestVersion) {
+      if (!this.isFolderRequestCurrent(folderId, version, token)) {
         return;
       }
 
@@ -348,7 +390,7 @@ export class AssetService {
         childrenError: null,
       }));
     } catch {
-      if (version !== this.requestVersion) {
+      if (!this.isFolderRequestCurrent(folderId, version, token)) {
         return;
       }
 
@@ -358,7 +400,7 @@ export class AssetService {
         childrenError: 'Could not load folder.',
       }));
     } finally {
-      if (version === this.requestVersion) {
+      if (this.isFolderRequestCurrent(folderId, version, token)) {
         this.pendingFolderLoads.delete(folderId);
       }
     }
@@ -426,6 +468,55 @@ export class AssetService {
     return nodeSignal;
   }
 
+  private collapseFolder(folderId: string, nodeSignal: WritableSignal<AssetNode>): void {
+    this.invalidateFolderRequest(folderId);
+    this.clearDescendants(folderId);
+    nodeSignal.update((current) => ({
+      ...current,
+      isExpanded: false,
+      childrenLoaded: false,
+      isLoading: false,
+      childrenError: null,
+    }));
+  }
+
+  private clearDescendants(folderId: string): void {
+    const childList = this.children.get(folderId);
+    const childIds = childList?.() ?? [];
+
+    for (const childId of childIds) {
+      this.removeSubtree(childId);
+    }
+
+    childList?.set([]);
+  }
+
+  private canStoreChildrenFor(parentId: string | null): boolean {
+    if (parentId === null) {
+      return true;
+    }
+
+    const parent = this.nodes.get(parentId)?.();
+    return !!parent && parent.isDirectory && parent.isExpanded && parent.childrenLoaded;
+  }
+
+  private nextFolderRequestVersion(folderId: string): number {
+    const next = (this.folderRequestVersions.get(folderId) ?? 0) + 1;
+    this.folderRequestVersions.set(folderId, next);
+    return next;
+  }
+
+  private invalidateFolderRequest(folderId: string): void {
+    this.nextFolderRequestVersion(folderId);
+    this.pendingFolderLoads.delete(folderId);
+  }
+
+  private isFolderRequestCurrent(folderId: string, requestVersion: number, token: number): boolean {
+    return (
+      requestVersion === this.requestVersion && this.folderRequestVersions.get(folderId) === token
+    );
+  }
+
   private removeSubtree(assetId: string): void {
     const childIds = this.children.get(assetId)?.() ?? [];
 
@@ -433,12 +524,16 @@ export class AssetService {
       this.removeSubtree(childId);
     }
 
-    this.pendingFolderLoads.delete(assetId);
+    this.invalidateFolderRequest(assetId);
     this.children.delete(assetId);
     this.nodes.delete(assetId);
   }
 
   private attachChild(parentId: string | null, assetId: string): void {
+    if (!this.canStoreChildrenFor(parentId)) {
+      return;
+    }
+
     const childList = this.getWritableChildList(parentId, true);
     if (!childList) {
       return;
@@ -561,7 +656,9 @@ export class AssetService {
 
   private clearState(): void {
     this.requestVersion++;
+    this.activeProjectId = null;
     this.pendingFolderLoads.clear();
+    this.folderRequestVersions.clear();
     this.nodes.clear();
     this.children.clear();
     this._rootIds.set([]);

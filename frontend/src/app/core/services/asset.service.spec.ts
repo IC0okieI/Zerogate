@@ -1,3 +1,4 @@
+import '@angular/compiler';
 import { Injector } from '@angular/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { AssetApiDto } from '../models/asset';
@@ -23,6 +24,17 @@ function createAsset(overrides: Partial<AssetApiDto> = {}): AssetApiDto {
     projectId: 'project-1',
     ...overrides,
   };
+}
+
+function createFolder(id: string, name: string, parentId: string | null = null): AssetApiDto {
+  return createAsset({
+    id,
+    name,
+    parentId,
+    isDirectory: true,
+    extension: '',
+    mimeType: 1,
+  });
 }
 
 function createService(): {
@@ -51,41 +63,24 @@ describe('AssetService', () => {
       success: true,
       data: [
         createAsset({ id: 'file-b', name: 'zeta.txt', mimeType: 6 }),
-        createAsset({
-          id: 'folder-b',
-          name: 'Renders',
-          isDirectory: true,
-          mimeType: 1,
-        }),
-        createAsset({
-          id: 'folder-a',
-          name: 'audio',
-          isDirectory: true,
-          mimeType: 1,
-        }),
+        createFolder('folder-b', 'Renders'),
+        createFolder('folder-a', 'audio'),
       ],
     });
 
-    await service.ensureProject('project-1');
+    await service.openWorkspace('project-1');
 
     expect(get).toHaveBeenCalledWith('projects/project-1/assets/root/list');
     expect(service.loaded()).toBe(true);
     expect(service.rootIds()).toEqual(['folder-a', 'folder-b', 'file-b']);
   });
 
-  it('loads folder children lazily and only once', async () => {
+  it('clears folder contents on collapse and fetches fresh children on re-expand', async () => {
     const { service, get } = createService();
     get
       .mockResolvedValueOnce({
         success: true,
-        data: [
-          createAsset({
-            id: 'folder-a',
-            name: 'audio',
-            isDirectory: true,
-            mimeType: 1,
-          }),
-        ],
+        data: [createFolder('folder-a', 'audio')],
       })
       .mockResolvedValueOnce({
         success: true,
@@ -97,9 +92,20 @@ describe('AssetService', () => {
             mimeType: 4,
           }),
         ],
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        data: [
+          createAsset({
+            id: 'file-b',
+            name: 'track-updated.wav',
+            parentId: 'folder-a',
+            mimeType: 4,
+          }),
+        ],
       });
 
-    await service.ensureProject('project-1');
+    await service.openWorkspace('project-1');
     service.toggleFolder('folder-a');
 
     await vi.waitFor(() => {
@@ -107,30 +113,152 @@ describe('AssetService', () => {
     });
 
     expect(get).toHaveBeenCalledTimes(2);
-    expect(service.getVisibleChildIds('folder-a', 'all', '')).toEqual(['file-a']);
+    expect(service.getNode('file-a')).toBeDefined();
 
     service.toggleFolder('folder-a');
+
+    expect(service.getNode('folder-a')?.childrenLoaded).toBe(false);
+    expect(service.getNode('folder-a')?.isExpanded).toBe(false);
+    expect(service.getNode('file-a')).toBeUndefined();
+    expect(service.getVisibleChildIds('folder-a', 'all', '')).toEqual([]);
+
     service.toggleFolder('folder-a');
 
-    expect(get).toHaveBeenCalledTimes(2);
-  });
-
-  it('applies upserts, moves, and removals to the affected nodes', async () => {
-    const { service, get } = createService();
-    get.mockResolvedValue({
-      success: true,
-      data: [
-        createAsset({
-          id: 'folder-a',
-          name: 'audio',
-          isDirectory: true,
-          mimeType: 1,
-        }),
-        createAsset({ id: 'file-a', name: 'zeta.txt', mimeType: 6 }),
-      ],
+    await vi.waitFor(() => {
+      expect(service.getNode('folder-a')?.childrenLoaded).toBe(true);
     });
 
-    await service.ensureProject('project-1');
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(get).toHaveBeenLastCalledWith('projects/project-1/assets/folder/folder-a/list');
+    expect(service.getNode('file-a')).toBeUndefined();
+    expect(service.getNode('file-b')).toBeDefined();
+    expect(service.getVisibleChildIds('folder-a', 'all', '')).toEqual(['file-b']);
+  });
+
+  it('clears nested expanded descendants when a parent collapses', async () => {
+    const { service, get } = createService();
+    get
+      .mockResolvedValueOnce({
+        success: true,
+        data: [createFolder('folder-parent', 'parent')],
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        data: [createFolder('folder-child', 'child', 'folder-parent')],
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        data: [
+          createAsset({
+            id: 'file-nested',
+            name: 'nested.txt',
+            parentId: 'folder-child',
+            mimeType: 6,
+          }),
+        ],
+      });
+
+    await service.openWorkspace('project-1');
+    service.toggleFolder('folder-parent');
+
+    await vi.waitFor(() => {
+      expect(service.getNode('folder-parent')?.childrenLoaded).toBe(true);
+    });
+
+    service.toggleFolder('folder-child');
+
+    await vi.waitFor(() => {
+      expect(service.getNode('folder-child')?.childrenLoaded).toBe(true);
+    });
+
+    expect(service.getNode('file-nested')).toBeDefined();
+
+    service.toggleFolder('folder-parent');
+
+    expect(service.getNode('folder-parent')?.isExpanded).toBe(false);
+    expect(service.getNode('folder-parent')?.childrenLoaded).toBe(false);
+    expect(service.getNode('folder-child')).toBeUndefined();
+    expect(service.getNode('file-nested')).toBeUndefined();
+    expect(service.getVisibleChildIds('folder-parent', 'all', '')).toEqual([]);
+  });
+
+  it('resets the whole workspace when reopening the workspace', async () => {
+    const { service, get } = createService();
+    let rootLoads = 0;
+
+    get.mockImplementation((endpoint: string) => {
+      if (endpoint.endsWith('root/list')) {
+        rootLoads++;
+        return Promise.resolve({
+          success: true,
+          data: [createFolder('folder-a', 'audio')],
+        });
+      }
+
+      if (endpoint.endsWith('folder/folder-a/list')) {
+        return Promise.resolve({
+          success: true,
+          data: [
+            createAsset({
+              id: 'file-a',
+              name: 'track.wav',
+              parentId: 'folder-a',
+              mimeType: 4,
+            }),
+          ],
+        });
+      }
+
+      return Promise.resolve({ success: false, error: 'Unexpected endpoint' });
+    });
+
+    await service.openWorkspace('project-1');
+    service.toggleFolder('folder-a');
+
+    await vi.waitFor(() => {
+      expect(service.getNode('folder-a')?.childrenLoaded).toBe(true);
+    });
+
+    expect(service.getNode('file-a')).toBeDefined();
+
+    await service.openWorkspace('project-1');
+
+    expect(rootLoads).toBe(2);
+    expect(service.rootIds()).toEqual(['folder-a']);
+    expect(service.getNode('folder-a')?.isExpanded).toBe(false);
+    expect(service.getNode('folder-a')?.childrenLoaded).toBe(false);
+    expect(service.getNode('file-a')).toBeUndefined();
+    expect(service.getVisibleChildIds('folder-a', 'all', '')).toEqual([]);
+  });
+
+  it('applies upserts, moves, and removals to visible assets', async () => {
+    const { service, get } = createService();
+
+    get.mockImplementation((endpoint: string) => {
+      if (endpoint.endsWith('root/list')) {
+        return Promise.resolve({
+          success: true,
+          data: [
+            createFolder('folder-a', 'audio'),
+            createAsset({ id: 'file-a', name: 'zeta.txt' }),
+          ],
+        });
+      }
+
+      if (endpoint.endsWith('folder/folder-a/list')) {
+        return Promise.resolve({ success: true, data: [] });
+      }
+
+      return Promise.resolve({ success: false, error: 'Unexpected endpoint' });
+    });
+
+    await service.openWorkspace('project-1');
+    service.toggleFolder('folder-a');
+
+    await vi.waitFor(() => {
+      expect(service.getNode('folder-a')?.childrenLoaded).toBe(true);
+    });
+
     const fileA = service.getNode('file-a');
 
     service.upsertAsset(createAsset({ id: 'file-new', name: 'beta.txt', mimeType: 6 }));
@@ -160,6 +288,95 @@ describe('AssetService', () => {
     expect(service.getNode('file-new')).toBeUndefined();
   });
 
+  it('does not cache updates for collapsed folders', async () => {
+    const { service, get } = createService();
+    get.mockResolvedValue({
+      success: true,
+      data: [createFolder('folder-a', 'audio'), createAsset({ id: 'file-a', name: 'zeta.txt' })],
+    });
+
+    await service.openWorkspace('project-1');
+
+    service.upsertAsset(
+      createAsset({
+        id: 'hidden-file',
+        name: 'hidden.txt',
+        parentId: 'folder-a',
+      }),
+    );
+
+    expect(service.getNode('hidden-file')).toBeUndefined();
+    expect(service.getVisibleChildIds('folder-a', 'all', '')).toEqual([]);
+
+    service.moveAsset('file-a', 'folder-a');
+
+    expect(service.getNode('file-a')).toBeUndefined();
+    expect(service.rootIds()).toEqual(['folder-a']);
+    expect(service.getVisibleChildIds('folder-a', 'all', '')).toEqual([]);
+  });
+
+  it('ignores a folder response that resolves after the folder was collapsed', async () => {
+    const { service, get } = createService();
+    let resolveOldRequest!: (value: BackendListResult) => void;
+    let folderRequests = 0;
+
+    get.mockImplementation((endpoint: string) => {
+      if (endpoint.endsWith('root/list')) {
+        return Promise.resolve({
+          success: true,
+          data: [createFolder('folder-a', 'audio')],
+        });
+      }
+
+      folderRequests++;
+      if (folderRequests === 1) {
+        return new Promise((resolve) => {
+          resolveOldRequest = resolve;
+        });
+      }
+
+      return Promise.resolve({
+        success: true,
+        data: [
+          createAsset({
+            id: 'new-file',
+            name: 'new.txt',
+            parentId: 'folder-a',
+            mimeType: 6,
+          }),
+        ],
+      });
+    });
+
+    await service.openWorkspace('project-1');
+    service.toggleFolder('folder-a');
+    service.toggleFolder('folder-a');
+    service.toggleFolder('folder-a');
+
+    await vi.waitFor(() => {
+      expect(service.getNode('folder-a')?.childrenLoaded).toBe(true);
+    });
+
+    expect(service.getNode('new-file')).toBeDefined();
+
+    resolveOldRequest({
+      success: true,
+      data: [
+        createAsset({
+          id: 'old-file',
+          name: 'old.txt',
+          parentId: 'folder-a',
+          mimeType: 6,
+        }),
+      ],
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(service.getNode('old-file')).toBeUndefined();
+    expect(service.getNode('new-file')).toBeDefined();
+  });
+
   it('ignores stale project responses', async () => {
     const { service, get } = createService();
     let resolveFirst!: (value: BackendListResult) => void;
@@ -177,8 +394,8 @@ describe('AssetService', () => {
       });
     });
 
-    const firstLoad = service.ensureProject('project-1');
-    const secondLoad = service.ensureProject('project-2');
+    const firstLoad = service.openWorkspace('project-1');
+    const secondLoad = service.openWorkspace('project-2');
 
     resolveSecond({
       success: true,
