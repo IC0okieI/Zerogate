@@ -1,0 +1,35 @@
+@if (menu.state(); as state) {
+  <div
+    class="context-menu"
+    role="menu"
+    aria-label="Asset actions"
+    [style.left.px]="state.position.left"
+    [style.top.px]="state.position.top"
+    [style.max-height.px]="state.position.maxHeight"
+    (contextmenu)="$event.preventDefault()"
+  >
+    <button
+      type="button"
+      class="menu-option"
+      role="menuitem"
+      title="Renaming is not available yet"
+      disabled
+    >
+      Rename
+    </button>
+
+    <button
+      type="button"
+      class="menu-option menu-option--danger"
+      role="menuitem"
+      [disabled]="menu.isDeleting()"
+      (click)="deleteAsset()"
+    >
+      {{ menu.isDeleting() ? 'Deleting...' : 'Delete' }}
+    </button>
+
+    @if (menu.error(); as error) {
+      <p class="menu-error" role="alert">{{ error }}</p>
+    }
+  </div>
+}

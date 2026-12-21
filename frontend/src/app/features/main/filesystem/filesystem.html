@@ -36,7 +36,7 @@
       } @else {
         <div class="asset-list" role="list">
           @for (node of listNodes(); track node.id) {
-            <div class="list-row" role="listitem">
+            <div class="list-row" role="listitem" (contextmenu)="openContextMenu($event, node.id)">
               <app-asset-icon
                 class="list-icon"
                 [class.folder-icon]="node.isDirectory"

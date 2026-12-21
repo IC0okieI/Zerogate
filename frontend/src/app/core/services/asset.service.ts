@@ -83,6 +83,25 @@ export class AssetService {
     return result;
   }
 
+  async deleteAsset(assetId: string): Promise<BackendResult<AssetApiDto>> {
+    const projectId = this.activeProjectId;
+    const node = this.nodes.get(assetId)?.();
+
+    if (!projectId || !node) {
+      return { success: false, error: 'Asset is no longer available.' };
+    }
+
+    const result = await this.backend.delete<AssetApiDto>(
+      `projects/${projectId}/assets/${assetId}`,
+    );
+
+    if (result.success && this.activeProjectId === projectId) {
+      this.removeAsset(assetId);
+    }
+
+    return result;
+  }
+
   getNode(assetId: string): AssetNode | undefined {
     return this.nodes.get(assetId)?.();
   }

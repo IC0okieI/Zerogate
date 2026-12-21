@@ -7,6 +7,7 @@ import {
   input,
 } from '@angular/core';
 import { getAssetStatusClass, getAssetStatusLabel } from '../../../../core/models/asset';
+import { AssetContextMenuService } from '../../../../core/services/asset-context-menu.service';
 import { AssetService } from '../../../../core/services/asset.service';
 import { AssetStatusMenuService } from '../../../../core/services/asset-status-menu.service';
 
@@ -21,6 +22,7 @@ export class AssetStatusDropdownComponent implements OnDestroy {
 
   private readonly assets = inject(AssetService);
   private readonly menu = inject(AssetStatusMenuService);
+  private readonly contextMenu = inject(AssetContextMenuService);
 
   protected readonly currentStatus = computed(
     () => this.assets.getNode(this.assetId())?.status ?? 'New',
@@ -41,6 +43,7 @@ export class AssetStatusDropdownComponent implements OnDestroy {
 
   protected toggle(event: MouseEvent): void {
     event.stopPropagation();
+    this.contextMenu.close();
 
     const trigger = event.currentTarget;
     if (trigger instanceof HTMLElement) {

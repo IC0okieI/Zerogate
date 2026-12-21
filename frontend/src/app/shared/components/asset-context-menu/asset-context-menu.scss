@@ -1,0 +1,51 @@
+:host {
+  display: contents;
+}
+
+.context-menu {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 184px;
+  padding: var(--space-4);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background-color: var(--color-surface);
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 18%, transparent);
+}
+
+.menu-option {
+  justify-content: flex-start;
+  width: 100%;
+  padding: var(--space-8);
+  border: 0;
+  border-radius: var(--radius-input);
+  background-color: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+}
+
+.menu-option:hover:not(:disabled) {
+  background-color: var(--color-hover);
+}
+
+.menu-option--danger {
+  color: var(--color-status-rejected-text);
+}
+
+.menu-option--danger:hover:not(:disabled) {
+  background-color: var(--color-status-rejected-bg);
+  color: var(--color-status-rejected-text);
+}
+
+.menu-error {
+  margin: var(--space-4) var(--space-8);
+  color: var(--color-status-rejected-text);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}

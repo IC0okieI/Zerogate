@@ -10,6 +10,7 @@ import {
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { AssetContextMenuService } from '../../../core/services/asset-context-menu.service';
 import { AssetService } from '../../../core/services/asset.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { SignalRService } from '../../../core/services/signalr-service';
@@ -37,6 +38,7 @@ export class FilesystemComponent implements OnInit {
 
   private readonly projectService = inject(ProjectService);
   private readonly signalR = inject(SignalRService);
+  private readonly contextMenu = inject(AssetContextMenuService);
 
   protected readonly currentProject = this.projectService.currentSelectedProject;
   protected readonly visibleRootIds = computed(() =>
@@ -77,5 +79,11 @@ export class FilesystemComponent implements OnInit {
 
   retryRoot(): void {
     void this.assets.refreshRoot();
+  }
+
+  openContextMenu(event: MouseEvent, assetId: string): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.contextMenu.open(assetId, event.clientX, event.clientY);
   }
 }

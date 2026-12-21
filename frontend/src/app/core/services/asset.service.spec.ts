@@ -47,10 +47,12 @@ function createService(): {
   service: AssetService;
   get: ReturnType<typeof vi.fn>;
   put: ReturnType<typeof vi.fn>;
+  deleteRequest: ReturnType<typeof vi.fn>;
 } {
   const get = vi.fn<(endpoint: string) => Promise<BackendListResult>>();
   const put = vi.fn<(endpoint: string, body: unknown) => Promise<BackendUpdateResult>>();
-  const backend = { get, put } as unknown as BackendService;
+  const deleteRequest = vi.fn<(endpoint: string) => Promise<BackendUpdateResult>>();
+  const backend = { get, put, delete: deleteRequest } as unknown as BackendService;
   const injector = Injector.create({
     providers: [
       { provide: BackendService, useValue: backend },
@@ -62,6 +64,7 @@ function createService(): {
     service: injector.get(AssetService),
     get,
     put,
+    deleteRequest,
   };
 }
 
@@ -445,6 +448,73 @@ describe('AssetService', () => {
 
     expect(result).toEqual({ success: false, error: 'Forbidden' });
     expect(service.getNode('file-a')?.status).toBe('New');
+  });
+
+  it('deletes an asset and removes its subtree', async () => {
+    const { service, get, deleteRequest } = createService();
+    get.mockImplementation((endpoint: string) => {
+      if (endpoint.endsWith('root/list')) {
+        return Promise.resolve({
+          success: true,
+          data: [
+            createFolder('folder-a', 'audio'),
+            createAsset({ id: 'file-b', name: 'beta.txt' }),
+          ],
+        });
+      }
+
+      if (endpoint.endsWith('folder/folder-a/list')) {
+        return Promise.resolve({
+          success: true,
+          data: [
+            createAsset({
+              id: 'file-a',
+              name: 'alpha.txt',
+              parentId: 'folder-a',
+            }),
+          ],
+        });
+      }
+
+      return Promise.resolve({ success: false, error: 'Unexpected endpoint' });
+    });
+    deleteRequest.mockResolvedValue({
+      success: true,
+      data: createFolder('folder-a', 'audio'),
+    });
+
+    await service.openWorkspace('project-1');
+    service.toggleFolder('folder-a');
+
+    await vi.waitFor(() => {
+      expect(service.getNode('folder-a')?.childrenLoaded).toBe(true);
+    });
+
+    expect(service.getNode('file-a')).toBeDefined();
+
+    const result = await service.deleteAsset('folder-a');
+
+    expect(deleteRequest).toHaveBeenCalledWith('projects/project-1/assets/folder-a');
+    expect(result.success).toBe(true);
+    expect(service.getNode('folder-a')).toBeUndefined();
+    expect(service.getNode('file-a')).toBeUndefined();
+    expect(service.rootIds()).toEqual(['file-b']);
+  });
+
+  it('keeps the asset when deletion fails', async () => {
+    const { service, get, deleteRequest } = createService();
+    get.mockResolvedValue({
+      success: true,
+      data: [createAsset({ id: 'file-a', name: 'alpha.txt' })],
+    });
+    deleteRequest.mockResolvedValue({ success: false, error: 'Forbidden' });
+
+    await service.openWorkspace('project-1');
+    const result = await service.deleteAsset('file-a');
+
+    expect(result).toEqual({ success: false, error: 'Forbidden' });
+    expect(service.getNode('file-a')).toBeDefined();
+    expect(service.rootIds()).toEqual(['file-a']);
   });
 
   it('ignores stale project responses', async () => {

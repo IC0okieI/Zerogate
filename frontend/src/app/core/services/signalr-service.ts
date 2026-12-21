@@ -56,7 +56,8 @@ export class SignalRService {
       this.assetUpdatedSubject.next(asset);
     });
 
-    this.hubConnection.on('/assets/remove', (assetId: string) => {
+    this.hubConnection.on('/assets/remove', (payload: AssetApiDto | string) => {
+      const assetId = typeof payload === 'string' ? payload : payload.id;
       console.log('Asset removed:', assetId);
       this.assetRemovedSubject.next(assetId);
     });

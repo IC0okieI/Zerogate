@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { AssetContextMenuService } from '../../../../core/services/asset-context-menu.service';
 import { AssetService } from '../../../../core/services/asset.service';
 import { WorkspaceFiltersService } from '../../workspace-filters.service';
 import { AssetIconComponent } from '../asset-icon/asset-icon';
@@ -17,6 +18,7 @@ export class AssetTreeNodeComponent {
   readonly depth = input(0);
 
   private readonly assets = inject(AssetService);
+  private readonly contextMenu = inject(AssetContextMenuService);
   protected readonly filters = inject(WorkspaceFiltersService);
 
   protected readonly node = computed(() => this.assets.getNode(this.assetId()));
@@ -44,5 +46,11 @@ export class AssetTreeNodeComponent {
 
   retry(): void {
     this.assets.retryFolder(this.assetId());
+  }
+
+  openContextMenu(event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.contextMenu.open(this.assetId(), event.clientX, event.clientY);
   }
 }
