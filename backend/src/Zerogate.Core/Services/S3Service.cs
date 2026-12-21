@@ -1,7 +1,6 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Zerogate.Core.Interfaces;
 using Zerogate.Core.Settings;
 
@@ -11,10 +10,10 @@ namespace Zerogate.Core.Services;
 public class S3Service : IS3Service
 {
     private readonly ILogger<S3Service> _logger;
-    private readonly IOptions<S3Settings> _s3Settings;
+    private readonly S3Settings _s3Settings;
 
 
-    public S3Service(IOptions<S3Settings> s3Settings, ILogger<S3Service> logger)
+    public S3Service(S3Settings s3Settings, ILogger<S3Service> logger)
     {
         _logger = logger;
         _s3Settings = s3Settings;
@@ -23,6 +22,12 @@ public class S3Service : IS3Service
 
     public async Task<string?> GetPresignedDownloadUrlAsync(string path)
     {
+        if (!_s3Settings.Enabled)
+        {
+            _logger.LogWarning("S3 service is not enabled. Please check your S3 settings.");
+            return null;
+        }
+
         string method = "download";
         string? presignedUrl = null;
 
@@ -42,6 +47,12 @@ public class S3Service : IS3Service
 
     public async Task<string?> GetPresignedUploadUrlAsync(string path)
     {
+        if (!_s3Settings.Enabled)
+        {
+            _logger.LogWarning("S3 service is not enabled. Please check your S3 settings.");
+            return null;
+        }
+
         string method = "upload";
         string? presignedUrl = null;
 
@@ -61,10 +72,16 @@ public class S3Service : IS3Service
 
     public async Task<string?> GetPresignedStreamUrlAsync(string path)
     {
+        if (!_s3Settings.Enabled)
+        {
+            _logger.LogWarning("S3 service is not enabled. Please check your S3 settings.");
+            return null;
+        }
+
         string method = "stream";
         string? presignedUrl = null;
 
-        _logger.LogInformation($"Connection string: {_s3Settings.Value.Url}");
+        _logger.LogInformation($"Connection string: {_s3Settings.Url}");
 
         _logger.LogInformation("Getting presigned stream URL for path: {Path}", path);
 
@@ -83,15 +100,18 @@ public class S3Service : IS3Service
 
     private async Task<string> GetPresignedUrlAsync(string path, string method)
     {
+        if (!_s3Settings.Enabled || string.IsNullOrWhiteSpace(_s3Settings.Url))
+            throw new InvalidOperationException("S3 service is not configured. Set the S3_URL, S3_CLIENT_ID and S3_CLIENT_SECRET environment variables.");
+
         string[] allowedMethods = new[] { "download", "stream", "upload" };
         if (!allowedMethods.Contains(method.ToLower()))
             throw new ArgumentException($"Invalid method '{method}'. Allowed methods are: {string.Join(", ", allowedMethods)}");
 
-        string url = $"{_s3Settings.Value.Url}/api/files/presign/{method.ToLower()}/{path}";
+        string url = $"{_s3Settings.Url}/api/files/presign/{method.ToLower()}/{path}";
         var body = new
         {
-            clientId = _s3Settings.Value.ClientId,
-            clientSecret = _s3Settings.Value.ClientSecret
+            clientId = _s3Settings.ClientId,
+            clientSecret = _s3Settings.ClientSecret
         };
 
 
