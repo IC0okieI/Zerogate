@@ -1,42 +1,74 @@
-import { inject, Injectable } from "@angular/core";
-import { BackendService } from "./backend.service";
-import { BackendResult } from "../models/backendResult";
-import { ProjectDto } from "../models/project";
+import { inject, Injectable } from '@angular/core';
+import { BackendService } from './backend.service';
+import { BackendResult } from '../models/backendResult';
+import { ProjectDto } from '../models/project';
+
+const SELECTED_PROJECT_KEY = 'zerogate.selectedProjectId';
 
 @Injectable({
-    providedIn: 'root',
+  providedIn: 'root',
 })
 export class ProjectService {
-    private backendService = inject(BackendService);
+  private backendService = inject(BackendService);
 
-    currentSelectedProject: ProjectDto | null = null;
+  currentSelectedProject: ProjectDto | null = null;
 
-    async getProjects(): Promise<BackendResult<ProjectDto[]>> {
-        return await this.backendService.get<ProjectDto[]>('projects');
+  setSelectedProject(project: ProjectDto | null): void {
+    this.currentSelectedProject = project;
+
+    if (project) {
+      localStorage.setItem(SELECTED_PROJECT_KEY, project.id);
+    } else {
+      localStorage.removeItem(SELECTED_PROJECT_KEY);
+    }
+  }
+
+  async restoreSelectedProject(): Promise<void> {
+    const savedProjectId = localStorage.getItem(SELECTED_PROJECT_KEY);
+    if (!savedProjectId || this.currentSelectedProject?.id === savedProjectId) {
+      return;
     }
 
-    async createProject(name: string, nameOnDisk: string): Promise<BackendResult<ProjectDto>> {
-        let body = {
-            "name": name,
-            "nameOnDisk": nameOnDisk
-        }
-
-        return await this.backendService.post<ProjectDto>('projects', body);
+    const result = await this.getProjects();
+    if (!result.success || !result.data) {
+      return;
     }
 
-    async canCreateProjects(): Promise<BackendResult<boolean>> {
-        return await this.backendService.get<boolean>('projects/permissions/create');
+    const project = result.data.find((item) => item.id === savedProjectId) ?? null;
+    if (!project) {
+      this.setSelectedProject(null);
+      return;
     }
 
-    async canEditProject(projectId: string): Promise<BackendResult<boolean>> {
-        return await this.backendService.get<boolean>(`projects/permissions/edit/${projectId}`);
-    }
+    this.currentSelectedProject = project;
+  }
 
-    async changeProjectName(projectId: string, newName: string): Promise<BackendResult<ProjectDto>> {
-        let body = {
-            "newName": newName
-        }
+  async getProjects(): Promise<BackendResult<ProjectDto[]>> {
+    return await this.backendService.get<ProjectDto[]>('projects');
+  }
 
-        return await this.backendService.post<ProjectDto>(`projects/${projectId}/rename`, body);
-    }
+  async createProject(name: string, nameOnDisk: string): Promise<BackendResult<ProjectDto>> {
+    let body = {
+      name: name,
+      nameOnDisk: nameOnDisk,
+    };
+
+    return await this.backendService.post<ProjectDto>('projects', body);
+  }
+
+  async canCreateProjects(): Promise<BackendResult<boolean>> {
+    return await this.backendService.get<boolean>('projects/permissions/create');
+  }
+
+  async canEditProject(projectId: string): Promise<BackendResult<boolean>> {
+    return await this.backendService.get<boolean>(`projects/permissions/edit/${projectId}`);
+  }
+
+  async changeProjectName(projectId: string, newName: string): Promise<BackendResult<ProjectDto>> {
+    let body = {
+      newName: newName,
+    };
+
+    return await this.backendService.post<ProjectDto>(`projects/${projectId}/rename`, body);
+  }
 }

@@ -1,200 +1,212 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from "@angular/core";
-import { FormsModule } from "@angular/forms";
-import { AppHeader } from "../../shared/components/header/header";
-import { ProjectService } from "../../core/services/project.service";
-import { ProjectDto } from "../../core/models/project";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AppHeader } from '../../shared/components/header/header';
+import { ProjectService } from '../../core/services/project.service';
+import { ProjectDto } from '../../core/models/project';
 
 @Component({
-    selector: 'settings-component',
-    imports: [FormsModule, AppHeader],
-    templateUrl: './settings.html',
-    styleUrl: './settings.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'settings-component',
+  imports: [FormsModule, AppHeader],
+  templateUrl: './settings.html',
+  styleUrl: './settings.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsComponent implements OnInit {
-    private readonly projectService = inject(ProjectService);
+  private readonly projectService = inject(ProjectService);
 
-    readonly projects = signal<ProjectDto[]>([]);
-    readonly selectedProjectId = signal('');
-    readonly currentProject = computed(() => this.projects().find(project => project.id === this.selectedProjectId()) ?? null);
+  readonly projects = signal<ProjectDto[]>([]);
+  readonly selectedProjectId = signal('');
+  readonly currentProject = computed(
+    () => this.projects().find((project) => project.id === this.selectedProjectId()) ?? null,
+  );
 
-    readonly isLoading = signal(true);
-    readonly loadError = signal<string | null>(null);
-    readonly canCreateProjects = signal(false);
-    readonly canEditCurrentProject = signal(false);
+  readonly isLoading = signal(true);
+  readonly loadError = signal<string | null>(null);
+  readonly canCreateProjects = signal(false);
+  readonly canEditCurrentProject = signal(false);
 
-    readonly showCreateForm = signal(false);
-    readonly isCreating = signal(false);
-    readonly createError = signal<string | null>(null);
-    createName = '';
-    createNameOnDisk = '';
+  readonly showCreateForm = signal(false);
+  readonly isCreating = signal(false);
+  readonly createError = signal<string | null>(null);
+  createName = '';
+  createNameOnDisk = '';
 
-    readonly showEditForm = signal(false);
-    readonly isSaving = signal(false);
-    readonly editError = signal<string | null>(null);
-    editName = '';
+  readonly showEditForm = signal(false);
+  readonly isSaving = signal(false);
+  readonly editError = signal<string | null>(null);
+  editName = '';
 
-    ngOnInit(): void {
-        void this.loadProjects();
+  ngOnInit(): void {
+    void this.loadProjects();
+  }
+
+  onProjectSelected(projectId: string): void {
+    void this.selectProject(projectId);
+  }
+
+  openCreateForm(): void {
+    this.createName = '';
+    this.createNameOnDisk = '';
+    this.createError.set(null);
+    this.showEditForm.set(false);
+    this.showCreateForm.set(true);
+  }
+
+  cancelCreate(): void {
+    this.showCreateForm.set(false);
+    this.createError.set(null);
+  }
+
+  async createProject(event: Event): Promise<void> {
+    event.preventDefault();
+
+    if (this.isCreating()) {
+      return;
     }
 
-    onProjectSelected(projectId: string): void {
-        void this.selectProject(projectId);
+    const name = this.createName.trim();
+    const nameOnDisk = this.createNameOnDisk.trim();
+
+    if (!name || !nameOnDisk) {
+      this.createError.set('Name and name on disk are required.');
+      return;
     }
 
-    openCreateForm(): void {
-        this.createName = '';
-        this.createNameOnDisk = '';
-        this.createError.set(null);
-        this.showEditForm.set(false);
-        this.showCreateForm.set(true);
+    this.isCreating.set(true);
+    this.createError.set(null);
+
+    const result = await this.projectService.createProject(name, nameOnDisk);
+    this.isCreating.set(false);
+
+    const created = result.data;
+    if (!result.success || !created) {
+      this.createError.set(result.error ?? 'Could not create the project.');
+      return;
     }
 
-    cancelCreate(): void {
-        this.showCreateForm.set(false);
-        this.createError.set(null);
+    this.projects.update((projects) => [...projects, created]);
+    this.showCreateForm.set(false);
+    this.createName = '';
+    this.createNameOnDisk = '';
+    void this.selectProject(created.id);
+  }
+
+  openEditForm(): void {
+    const project = this.currentProject();
+
+    if (!project) {
+      return;
     }
 
-    async createProject(event: Event): Promise<void> {
-        event.preventDefault();
+    this.editName = project.name;
+    this.editError.set(null);
+    this.showCreateForm.set(false);
+    this.showEditForm.set(true);
+  }
 
-        if (this.isCreating()) {
-            return;
-        }
+  cancelEdit(): void {
+    this.showEditForm.set(false);
+    this.editError.set(null);
+  }
 
-        const name = this.createName.trim();
-        const nameOnDisk = this.createNameOnDisk.trim();
+  async saveProjectName(event: Event): Promise<void> {
+    event.preventDefault();
 
-        if (!name || !nameOnDisk) {
-            this.createError.set('Name and name on disk are required.');
-            return;
-        }
-
-        this.isCreating.set(true);
-        this.createError.set(null);
-
-        const result = await this.projectService.createProject(name, nameOnDisk);
-        this.isCreating.set(false);
-
-        const created = result.data;
-        if (!result.success || !created) {
-            this.createError.set(result.error ?? 'Could not create the project.');
-            return;
-        }
-
-        this.projects.update(projects => [...projects, created]);
-        this.showCreateForm.set(false);
-        this.createName = '';
-        this.createNameOnDisk = '';
-        void this.selectProject(created.id);
+    if (this.isSaving()) {
+      return;
     }
 
-    openEditForm(): void {
-        const project = this.currentProject();
-
-        if (!project) {
-            return;
-        }
-
-        this.editName = project.name;
-        this.editError.set(null);
-        this.showCreateForm.set(false);
-        this.showEditForm.set(true);
+    const project = this.currentProject();
+    if (!project) {
+      return;
     }
 
-    cancelEdit(): void {
-        this.showEditForm.set(false);
-        this.editError.set(null);
+    const newName = this.editName.trim();
+    if (!newName) {
+      this.editError.set('Project name is required.');
+      return;
     }
 
-    async saveProjectName(event: Event): Promise<void> {
-        event.preventDefault();
+    this.isSaving.set(true);
+    this.editError.set(null);
 
-        if (this.isSaving()) {
-            return;
-        }
+    const result = await this.projectService.changeProjectName(project.id, newName);
+    this.isSaving.set(false);
 
-        const project = this.currentProject();
-        if (!project) {
-            return;
-        }
-
-        const newName = this.editName.trim();
-        if (!newName) {
-            this.editError.set('Project name is required.');
-            return;
-        }
-
-        this.isSaving.set(true);
-        this.editError.set(null);
-
-        const result = await this.projectService.changeProjectName(project.id, newName);
-        this.isSaving.set(false);
-
-        const updated = result.data;
-        if (!result.success || !updated) {
-            this.editError.set(result.error ?? 'Could not update the project name.');
-            return;
-        }
-
-        this.projects.update(projects => projects.map(item => item.id === updated.id ? updated : item));
-        this.projectService.currentSelectedProject = updated;
-        this.showEditForm.set(false);
+    const updated = result.data;
+    if (!result.success || !updated) {
+      this.editError.set(result.error ?? 'Could not update the project name.');
+      return;
     }
 
-    private async loadProjects(): Promise<void> {
-        this.isLoading.set(true);
-        this.loadError.set(null);
+    this.projects.update((projects) =>
+      projects.map((item) => (item.id === updated.id ? updated : item)),
+    );
+    this.projectService.setSelectedProject(updated);
+    this.showEditForm.set(false);
+  }
 
-        const [projectsResult, createPermission] = await Promise.all([
-            this.projectService.getProjects(),
-            this.projectService.canCreateProjects(),
-        ]);
+  private async loadProjects(): Promise<void> {
+    this.isLoading.set(true);
+    this.loadError.set(null);
 
-        this.canCreateProjects.set(createPermission.success && createPermission.data === true);
+    const [projectsResult, createPermission] = await Promise.all([
+      this.projectService.getProjects(),
+      this.projectService.canCreateProjects(),
+    ]);
 
-        const projects = projectsResult.data;
-        if (!projectsResult.success || !projects) {
-            this.loadError.set(projectsResult.error ?? 'Could not load projects.');
-            this.isLoading.set(false);
-            return;
-        }
+    this.canCreateProjects.set(createPermission.success && createPermission.data === true);
 
-        this.projects.set(projects);
-
-        const previouslySelected = this.projectService.currentSelectedProject;
-        const initialProject = projects.find(project => project.id === previouslySelected?.id) ?? null;
-
-        if (initialProject) {
-            await this.selectProject(initialProject.id);
-        } else {
-            this.selectedProjectId.set('');
-            this.projectService.currentSelectedProject = null;
-            this.canEditCurrentProject.set(false);
-        }
-
-        this.isLoading.set(false);
+    const projects = projectsResult.data;
+    if (!projectsResult.success || !projects) {
+      this.loadError.set(projectsResult.error ?? 'Could not load projects.');
+      this.isLoading.set(false);
+      return;
     }
 
-    private async selectProject(projectId: string): Promise<void> {
-        this.selectedProjectId.set(projectId);
+    this.projects.set(projects);
 
-        const project = this.projects().find(item => item.id === projectId) ?? null;
-        this.projectService.currentSelectedProject = project;
-        this.canEditCurrentProject.set(false);
+    const previouslySelected = this.projectService.currentSelectedProject;
+    const initialProject =
+      projects.find((project) => project.id === previouslySelected?.id) ?? null;
 
-        if (!project) {
-            if (projectId) {
-                console.warn(`Selected project with ID ${projectId} not found.`);
-            }
-
-            return;
-        }
-
-        const permission = await this.projectService.canEditProject(project.id);
-
-        if (this.selectedProjectId() === project.id) {
-            this.canEditCurrentProject.set(permission.success && permission.data === true);
-        }
+    if (initialProject) {
+      await this.selectProject(initialProject.id);
+    } else {
+      this.selectedProjectId.set('');
+      this.projectService.setSelectedProject(null);
+      this.canEditCurrentProject.set(false);
     }
+
+    this.isLoading.set(false);
+  }
+
+  private async selectProject(projectId: string): Promise<void> {
+    this.selectedProjectId.set(projectId);
+
+    const project = this.projects().find((item) => item.id === projectId) ?? null;
+    this.projectService.setSelectedProject(project);
+    this.canEditCurrentProject.set(false);
+
+    if (!project) {
+      if (projectId) {
+        console.warn(`Selected project with ID ${projectId} not found.`);
+      }
+
+      return;
+    }
+
+    const permission = await this.projectService.canEditProject(project.id);
+
+    if (this.selectedProjectId() === project.id) {
+      this.canEditCurrentProject.set(permission.success && permission.data === true);
+    }
+  }
 }
