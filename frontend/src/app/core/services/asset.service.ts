@@ -171,6 +171,10 @@ export class AssetService {
   }
 
   upsertAsset(dto: AssetApiDto): void {
+    if (dto.projectId !== this.activeProjectId) {
+      return;
+    }
+
     const asset = normalizeAssetDto(dto);
     const existingSignal = this.nodes.get(asset.id);
     const existing = existingSignal?.();

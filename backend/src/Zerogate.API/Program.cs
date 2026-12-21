@@ -57,4 +57,6 @@ app.MapControllers();
 // Apply migrations and seed the database.
 await app.InitializeDatabaseAsync();
 
+app.MapHub<GeneralHub>(GeneralHub.BaseUrl);
+
 app.Run();

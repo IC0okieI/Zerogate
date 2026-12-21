@@ -30,6 +30,9 @@ public static class ServiceExtensions
         services.AddScoped<IS3Service, S3Service>();
         services.AddScoped<IUserContext, UserContext>();
 
+        // SignalR
+        services.AddSignalR();
+
         // Mediator (generated handlers; scoped lifetime for scoped DbContext/services)
         services.AddMediator(options =>
             options.ServiceLifetime = ServiceLifetime.Scoped);

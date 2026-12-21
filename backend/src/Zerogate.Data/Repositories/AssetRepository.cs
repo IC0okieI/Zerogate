@@ -60,18 +60,20 @@ public class AssetRepository : IAssetRepository
 
     public async Task<IEnumerable<AssetDto>> ListRootFolderAsync(Guid projectId)
     {
-        var rootAssets =  _context.Assets
+        var rootAssets = await _context.Assets
             .AsNoTracking()
-            .Where(a => a.ProjectId == projectId && a.ParentId == null);
+            .Where(a => a.ProjectId == projectId && a.ParentId == null)
+            .ToListAsync();
 
         return rootAssets.ToDtoList();
     }
 
     public async Task<IEnumerable<AssetDto>> ListFolderAsync(Guid projectId, Guid folderId)
     {
-        var folderAssets = _context.Assets
+        var folderAssets = await _context.Assets
             .AsNoTracking()
-            .Where(a => a.ProjectId == projectId && a.ParentId == folderId);
+            .Where(a => a.ProjectId == projectId && a.ParentId == folderId)
+            .ToListAsync();
 
         return folderAssets.ToDtoList();
     }

@@ -315,6 +315,27 @@ describe('AssetService', () => {
     expect(service.getVisibleChildIds('folder-a', 'all', '')).toEqual([]);
   });
 
+  it('ignores realtime assets from other projects', async () => {
+    const { service, get } = createService();
+    get.mockResolvedValue({
+      success: true,
+      data: [createAsset({ id: 'file-a', name: 'zeta.txt' })],
+    });
+
+    await service.openWorkspace('project-1');
+
+    service.upsertAsset(
+      createAsset({
+        id: 'other-project-file',
+        name: 'other.txt',
+        projectId: 'project-2',
+      }),
+    );
+
+    expect(service.getNode('other-project-file')).toBeUndefined();
+    expect(service.rootIds()).toEqual(['file-a']);
+  });
+
   it('ignores a folder response that resolves after the folder was collapsed', async () => {
     const { service, get } = createService();
     let resolveOldRequest!: (value: BackendListResult) => void;

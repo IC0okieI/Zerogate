@@ -8,9 +8,11 @@ import {
   untracked,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AssetService } from '../../../core/services/asset.service';
 import { ProjectService } from '../../../core/services/project.service';
+import { SignalRService } from '../../../core/services/signalr-service';
 import { getAssetStatusClass, getAssetStatusLabel } from '../../../core/models/asset';
 import { WorkspaceFiltersService } from '../workspace-filters.service';
 import { AssetIconComponent } from './asset-icon/asset-icon';
@@ -28,6 +30,7 @@ export class FilesystemComponent implements OnInit {
   protected readonly assets = inject(AssetService);
 
   private readonly projectService = inject(ProjectService);
+  private readonly signalR = inject(SignalRService);
 
   protected readonly currentProject = this.projectService.currentSelectedProject;
   protected readonly visibleRootIds = computed(() =>
@@ -43,6 +46,16 @@ export class FilesystemComponent implements OnInit {
   protected readonly statusLabelFor = getAssetStatusLabel;
 
   constructor() {
+    this.signalR.assetAdded$.pipe(takeUntilDestroyed()).subscribe((asset) => {
+      this.assets.upsertAsset(asset);
+    });
+    this.signalR.assetUpdated$.pipe(takeUntilDestroyed()).subscribe((asset) => {
+      this.assets.upsertAsset(asset);
+    });
+    this.signalR.assetRemoved$.pipe(takeUntilDestroyed()).subscribe((assetId) => {
+      this.assets.removeAsset(assetId);
+    });
+
     effect(() => {
       const statusFilter = this.filters.statusFilter();
       const query = this.filters.searchQuery();

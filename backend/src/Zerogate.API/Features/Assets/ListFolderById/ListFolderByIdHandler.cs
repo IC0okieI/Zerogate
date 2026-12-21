@@ -1,4 +1,5 @@
 using Mediator;
+using Microsoft.AspNetCore.SignalR;
 using Zerogate.API.Extensions;
 using Zerogate.API.Middleware.Auth;
 using Zerogate.Core.Interfaces;
@@ -16,6 +17,7 @@ public class ListFolderByIdHandler : IRequestHandler<ListFolderByIdCommand, Resu
     private readonly IAssetRepository _assetRepository;
     private readonly IWebDavService _webDavService;
     private readonly IProjectRepository _projectRepository;
+    private readonly IHubContext<GeneralHub> _hubContext;
 
     public ListFolderByIdHandler(
         ILogger<ListFolderByIdHandler> logger,
@@ -23,7 +25,8 @@ public class ListFolderByIdHandler : IRequestHandler<ListFolderByIdCommand, Resu
         IPermissionService permissionService,
         IAssetRepository assetRepository,
         IWebDavService webDavService,
-        IProjectRepository projectRepository)
+        IProjectRepository projectRepository,
+        IHubContext<GeneralHub> hubContext)
     {
         _logger = logger;
         _userContext = userContext;
@@ -31,6 +34,7 @@ public class ListFolderByIdHandler : IRequestHandler<ListFolderByIdCommand, Resu
         _assetRepository = assetRepository;
         _webDavService = webDavService;
         _projectRepository = projectRepository;
+        _hubContext = hubContext;
     }
 
     public async ValueTask<Result<IEnumerable<AssetDto>>> Handle(ListFolderByIdCommand request, CancellationToken cancellationToken)
@@ -78,6 +82,9 @@ public class ListFolderByIdHandler : IRequestHandler<ListFolderByIdCommand, Resu
             }
 
             assets = await _assetRepository.ListFolderAsync(request.ProjectId, request.FolderId);
+
+            await _hubContext.Clients.All.SendAsync(GeneralHub.AssetBatchAddedChannelUrl, assets,  cancellationToken);
+            _logger.LogInformation("Broadcasted {AssetCount} new assets to clients for project {ProjectId}.", assets.Count(), request.ProjectId);
         }
 
         return Result<IEnumerable<AssetDto>>.Ok(assets);
