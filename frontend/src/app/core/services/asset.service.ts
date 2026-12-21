@@ -1,6 +1,13 @@
 import { Injectable, WritableSignal, inject, signal } from '@angular/core';
-import type { AssetApiDto, AssetDto, AssetNode, AssetStatusFilter } from '../models/asset';
-import { normalizeAssetDto } from '../models/asset';
+import type {
+  AssetApiDto,
+  AssetDto,
+  AssetNode,
+  AssetStatus,
+  AssetStatusFilter,
+} from '../models/asset';
+import { normalizeAssetDto, toAssetStatusApiValue } from '../models/asset';
+import type { BackendResult } from '../models/backendResult';
 import { BackendService } from './backend.service';
 
 @Injectable({
@@ -48,6 +55,32 @@ export class AssetService {
     this.activeProjectId = projectId;
     this._projectId.set(projectId);
     await this.loadRoot(projectId);
+  }
+
+  async updateAssetStatus(
+    assetId: string,
+    status: AssetStatus,
+  ): Promise<BackendResult<AssetApiDto>> {
+    const projectId = this.activeProjectId;
+    const node = this.nodes.get(assetId)?.();
+
+    if (!projectId || !node) {
+      return { success: false, error: 'Asset is no longer available.' };
+    }
+
+    if (node.status === status) {
+      return { success: true };
+    }
+
+    const result = await this.backend.put<AssetApiDto>(`projects/${projectId}/assets/${assetId}`, {
+      status: toAssetStatusApiValue(status),
+    });
+
+    if (result.success && result.data) {
+      this.upsertAsset(result.data);
+    }
+
+    return result;
   }
 
   getNode(assetId: string): AssetNode | undefined {

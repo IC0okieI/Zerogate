@@ -11,6 +11,12 @@ interface BackendListResult {
   error?: string;
 }
 
+interface BackendUpdateResult {
+  success: boolean;
+  data?: AssetApiDto;
+  error?: string;
+}
+
 function createAsset(overrides: Partial<AssetApiDto> = {}): AssetApiDto {
   return {
     id: 'asset-1',
@@ -40,9 +46,11 @@ function createFolder(id: string, name: string, parentId: string | null = null):
 function createService(): {
   service: AssetService;
   get: ReturnType<typeof vi.fn>;
+  put: ReturnType<typeof vi.fn>;
 } {
   const get = vi.fn<(endpoint: string) => Promise<BackendListResult>>();
-  const backend = { get } as unknown as BackendService;
+  const put = vi.fn<(endpoint: string, body: unknown) => Promise<BackendUpdateResult>>();
+  const backend = { get, put } as unknown as BackendService;
   const injector = Injector.create({
     providers: [
       { provide: BackendService, useValue: backend },
@@ -53,6 +61,7 @@ function createService(): {
   return {
     service: injector.get(AssetService),
     get,
+    put,
   };
 }
 
@@ -396,6 +405,46 @@ describe('AssetService', () => {
 
     expect(service.getNode('old-file')).toBeUndefined();
     expect(service.getNode('new-file')).toBeDefined();
+  });
+
+  it('updates asset status and applies the returned asset', async () => {
+    const { service, get, put } = createService();
+    get.mockResolvedValue({
+      success: true,
+      data: [createAsset({ id: 'file-a', name: 'zeta.txt', status: 0 })],
+    });
+    put.mockResolvedValue({
+      success: true,
+      data: createAsset({
+        id: 'file-a',
+        name: 'zeta.txt',
+        status: 2,
+        statusChangedAt: '2026-02-01T12:00:00Z',
+      }),
+    });
+
+    await service.openWorkspace('project-1');
+    const result = await service.updateAssetStatus('file-a', 'Imported');
+
+    expect(put).toHaveBeenCalledWith('projects/project-1/assets/file-a', { status: 2 });
+    expect(result.success).toBe(true);
+    expect(service.getNode('file-a')?.status).toBe('Imported');
+    expect(service.getNode('file-a')?.statusChangedAt).toBe('2026-02-01T12:00:00Z');
+  });
+
+  it('keeps the current status when the update fails', async () => {
+    const { service, get, put } = createService();
+    get.mockResolvedValue({
+      success: true,
+      data: [createAsset({ id: 'file-a', name: 'zeta.txt', status: 0 })],
+    });
+    put.mockResolvedValue({ success: false, error: 'Forbidden' });
+
+    await service.openWorkspace('project-1');
+    const result = await service.updateAssetStatus('file-a', 'Rejected');
+
+    expect(result).toEqual({ success: false, error: 'Forbidden' });
+    expect(service.getNode('file-a')?.status).toBe('New');
   });
 
   it('ignores stale project responses', async () => {

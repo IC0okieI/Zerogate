@@ -1,0 +1,74 @@
+:host {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.status-trigger {
+  gap: var(--space-4);
+  padding: 2px var(--space-8);
+  border: 1px solid transparent;
+  border-radius: var(--radius-badge);
+  background-color: var(--status-bg);
+  color: var(--status-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.status-trigger.status-badge--new {
+  --status-bg: var(--color-status-new-bg);
+  --status-text: var(--color-status-new-text);
+}
+
+.status-trigger.status-badge--ready-for-import {
+  --status-bg: var(--color-status-ready-for-import-bg);
+  --status-text: var(--color-status-ready-for-import-text);
+}
+
+.status-trigger.status-badge--imported {
+  --status-bg: var(--color-status-imported-bg);
+  --status-text: var(--color-status-imported-text);
+}
+
+.status-trigger.status-badge--rejected {
+  --status-bg: var(--color-status-rejected-bg);
+  --status-text: var(--color-status-rejected-text);
+}
+
+.status-trigger:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--status-bg) 86%, var(--status-text));
+  color: var(--status-text);
+}
+
+.chevron {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--transition-fast);
+}
+
+.chevron.open {
+  transform: rotate(180deg);
+}
+
+.trigger-spinner {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

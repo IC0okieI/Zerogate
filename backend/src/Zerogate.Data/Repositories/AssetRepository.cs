@@ -112,6 +112,35 @@ public class AssetRepository : IAssetRepository
         return string.Join("/", pathSegments);
     }
 
+    public async Task<AssetDto?> GetAssetByIdAsync(Guid projectId, Guid assetId)
+    {
+        var asset = await _context.Assets
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.ProjectId == projectId && a.Id == assetId);
+
+        return asset?.ToDto();
+    }
+
+    public async Task<AssetDto?> UpdateAssetAsync(AssetDto asset)
+    {
+        var entity = await _context.Assets
+            .FirstOrDefaultAsync(a => a.ProjectId == asset.ProjectId && a.Id == asset.Id);
+
+        if (entity == null)
+        {
+            _logger.LogWarning("Asset with ID {AssetId} was not found for update in project {ProjectId}.", asset.Id, asset.ProjectId);
+            return null;
+        }
+
+        entity.Name = asset.Name;
+        entity.Status = asset.Status;
+        entity.StatusChangedAt = asset.StatusChangedAt;
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Asset {AssetId} updated in project {ProjectId}.", asset.Id, asset.ProjectId);
+        return entity.ToDto();
+    }
+
     public async Task<bool> DeleteAssetAsync(Guid projectId, Guid assetId)
     {
         var asset = await _context.Assets

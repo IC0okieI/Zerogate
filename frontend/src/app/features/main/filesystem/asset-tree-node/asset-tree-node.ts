@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { AssetService } from '../../../../core/services/asset.service';
-import { getAssetStatusClass, getAssetStatusLabel } from '../../../../core/models/asset';
 import { WorkspaceFiltersService } from '../../workspace-filters.service';
 import { AssetIconComponent } from '../asset-icon/asset-icon';
+import { AssetStatusDropdownComponent } from '../asset-status-dropdown/asset-status-dropdown';
 
 @Component({
   selector: 'app-asset-tree-node',
-  imports: [AssetIconComponent, DatePipe],
+  imports: [AssetIconComponent, AssetStatusDropdownComponent, DatePipe],
   templateUrl: './asset-tree-node.html',
   styleUrl: './asset-tree-node.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,12 +32,6 @@ export class AssetTreeNodeComponent {
       this.filters.searchQuery(),
     );
   });
-  protected readonly statusLabel = computed(() =>
-    getAssetStatusLabel(this.node()?.status ?? 'New'),
-  );
-  protected readonly statusClass = computed(() =>
-    getAssetStatusClass(this.node()?.status ?? 'New'),
-  );
   protected readonly emptyFolderMessage = computed(() => {
     const hasFilters =
       this.filters.statusFilter() !== 'all' || this.filters.searchQuery().trim().length > 0;

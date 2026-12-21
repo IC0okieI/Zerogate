@@ -13,14 +13,20 @@ import { RouterLink } from '@angular/router';
 import { AssetService } from '../../../core/services/asset.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { SignalRService } from '../../../core/services/signalr-service';
-import { getAssetStatusClass, getAssetStatusLabel } from '../../../core/models/asset';
 import { WorkspaceFiltersService } from '../workspace-filters.service';
 import { AssetIconComponent } from './asset-icon/asset-icon';
+import { AssetStatusDropdownComponent } from './asset-status-dropdown/asset-status-dropdown';
 import { AssetTreeNodeComponent } from './asset-tree-node/asset-tree-node';
 
 @Component({
   selector: 'app-filesystem',
-  imports: [AssetIconComponent, AssetTreeNodeComponent, DatePipe, RouterLink],
+  imports: [
+    AssetIconComponent,
+    AssetStatusDropdownComponent,
+    AssetTreeNodeComponent,
+    DatePipe,
+    RouterLink,
+  ],
   templateUrl: './filesystem.html',
   styleUrl: './filesystem.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,8 +48,6 @@ export class FilesystemComponent implements OnInit {
   protected readonly hasActiveFilters = computed(
     () => this.filters.statusFilter() !== 'all' || this.filters.searchQuery().trim().length > 0,
   );
-  protected readonly statusClassFor = getAssetStatusClass;
-  protected readonly statusLabelFor = getAssetStatusLabel;
 
   constructor() {
     this.signalR.assetAdded$.pipe(takeUntilDestroyed()).subscribe((asset) => {

@@ -5,6 +5,13 @@ export type AssetMimeType =
 
 export type AssetStatusFilter = 'all' | AssetStatus;
 
+export const ASSET_STATUSES: readonly AssetStatus[] = [
+  'New',
+  'ReadyForImport',
+  'Imported',
+  'Rejected',
+];
+
 export interface AssetApiDto {
   id: string;
   name: string;
@@ -41,6 +48,13 @@ const STATUS_BY_NUMBER: Record<number, AssetStatus> = {
   1: 'ReadyForImport',
   2: 'Imported',
   3: 'Rejected',
+};
+
+const STATUS_VALUES: Record<AssetStatus, number> = {
+  New: 0,
+  ReadyForImport: 1,
+  Imported: 2,
+  Rejected: 3,
 };
 
 const MIME_TYPE_BY_NUMBER: Record<number, AssetMimeType> = {
@@ -96,6 +110,10 @@ export function normalizeAssetDto(dto: AssetApiDto): AssetDto {
     mimeType: normalizeAssetMimeType(dto.mimeType),
     projectId: dto.projectId,
   };
+}
+
+export function toAssetStatusApiValue(status: AssetStatus): number {
+  return STATUS_VALUES[status];
 }
 
 export function normalizeAssetStatus(value: number | string): AssetStatus {

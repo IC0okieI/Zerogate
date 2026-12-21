@@ -1,0 +1,33 @@
+@if (menu.state(); as state) {
+  <div
+    class="status-menu"
+    role="menu"
+    aria-label="Change asset status"
+    [style.left.px]="state.position.left"
+    [style.top.px]="state.position.top"
+    [style.bottom.px]="state.position.bottom"
+    [style.max-height.px]="state.position.maxHeight"
+  >
+    @for (status of statuses; track status) {
+      <button
+        type="button"
+        class="status-option"
+        role="menuitemradio"
+        [attr.aria-checked]="status === currentStatus()"
+        [disabled]="menu.isSaving()"
+        (click)="selectStatus(status)"
+      >
+        <span [class]="statusClassFor(status)">{{ statusLabelFor(status) }}</span>
+        @if (status === currentStatus()) {
+          <svg class="check" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
+            <path d="m2.5 7.25 2.75 2.75 6.25-6.25" />
+          </svg>
+        }
+      </button>
+    }
+
+    @if (menu.error(); as error) {
+      <p class="status-error" role="alert">{{ error }}</p>
+    }
+  </div>
+}

@@ -51,7 +51,7 @@
       </div>
 
       @if (!asset.isDirectory) {
-        <span [class]="statusClass()">{{ statusLabel() }}</span>
+        <app-asset-status-dropdown [assetId]="asset.id" />
       }
     </div>
 

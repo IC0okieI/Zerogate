@@ -1,0 +1,24 @@
+<button
+  type="button"
+  [class]="triggerClass()"
+  [disabled]="isSaving()"
+  [attr.aria-label]="triggerLabel()"
+  aria-haspopup="menu"
+  [attr.aria-expanded]="isOpen()"
+  (click)="toggle($event)"
+>
+  <span>{{ currentStatusLabel() }}</span>
+  @if (isSaving()) {
+    <span class="trigger-spinner" aria-hidden="true"></span>
+  } @else {
+    <svg
+      class="chevron"
+      [class.open]="isOpen()"
+      viewBox="0 0 12 12"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="m2.5 4.25 3.5 3.5 3.5-3.5" />
+    </svg>
+  }
+</button>
