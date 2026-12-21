@@ -1,1 +1,91 @@
-<app-placeholder></app-placeholder>
+@if (!currentProject) {
+  <div class="filesystem-card">
+    <div class="filesystem-state">
+      <p class="state-title">No project selected</p>
+      <p class="state-text">Choose a project in settings to browse its assets.</p>
+      <a class="state-link" routerLink="/settings">Open settings</a>
+    </div>
+  </div>
+} @else {
+  <div class="filesystem-card" [attr.aria-busy]="assets.rootLoading()">
+    @if (assets.rootLoading() && !assets.loaded()) {
+      <div class="filesystem-state" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="state-text">Loading assets...</p>
+      </div>
+    } @else if (assets.rootError()) {
+      <div class="filesystem-state" role="alert">
+        <p class="state-title">Could not load assets</p>
+        <p class="state-text">{{ assets.rootError() }}</p>
+        <button type="button" class="retry-button" (click)="retryRoot()">Retry</button>
+      </div>
+    } @else if (filters.viewMode() === 'list') {
+      @if (listNodes().length === 0) {
+        <div class="filesystem-state">
+          <p class="state-title">
+            {{ hasActiveFilters() ? 'No matching assets' : 'No assets yet' }}
+          </p>
+          <p class="state-text">
+            {{
+              hasActiveFilters()
+                ? 'Try changing the status filter or search query.'
+                : 'Assets added to this project will appear here.'
+            }}
+          </p>
+        </div>
+      } @else {
+        <div class="asset-list" role="list">
+          @for (node of listNodes(); track node.id) {
+            <div class="list-row" role="listitem">
+              <app-asset-icon
+                class="list-icon"
+                [class.folder-icon]="node.isDirectory"
+                [mimeType]="node.mimeType"
+                [extension]="node.extension"
+                [isDirectory]="node.isDirectory"
+              />
+
+              <div class="list-content">
+                <span class="list-name" [title]="node.name">{{ node.name }}</span>
+                <span class="list-meta">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                  <time [attr.datetime]="node.statusChangedAt">{{
+                    node.statusChangedAt | date: 'MMM d, y, h:mm a'
+                  }}</time>
+                </span>
+              </div>
+
+              @if (!node.isDirectory) {
+                <span [class]="statusClassFor(node.status)">{{ statusLabelFor(node.status) }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    } @else if (visibleRootIds().length === 0) {
+      <div class="filesystem-state">
+        <p class="state-title">
+          {{ hasActiveFilters() ? 'No matching assets' : 'No assets yet' }}
+        </p>
+        <p class="state-text">
+          {{
+            hasActiveFilters()
+              ? 'Try changing the status filter or search query.'
+              : 'Assets added to this project will appear here.'
+          }}
+        </p>
+      </div>
+    } @else {
+      <div class="asset-tree" role="tree" aria-label="Project assets">
+        @for (rootId of visibleRootIds(); track rootId) {
+          <app-asset-tree-node [assetId]="rootId" [depth]="0" />
+        }
+      </div>
+    }
+  </div>
+}

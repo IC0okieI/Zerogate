@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
+import type { AssetStatusFilter } from '../../core/models/asset';
 
-export type AssetStatusFilter = 'all' | 'New' | 'ReadyForImport' | 'Imported' | 'Rejected';
+export type { AssetStatusFilter } from '../../core/models/asset';
 export type AssetViewMode = 'tree' | 'list';
 
 @Injectable()
