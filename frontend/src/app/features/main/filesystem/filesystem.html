@@ -7,20 +7,23 @@
     </div>
   </div>
 } @else {
-  <div class="filesystem-card" [attr.aria-busy]="assets.rootLoading()">
-    @if (assets.rootLoading() && !assets.loaded()) {
-      <div class="filesystem-state" aria-live="polite">
-        <span class="spinner" aria-hidden="true"></span>
-        <p class="state-text">Loading assets...</p>
-      </div>
-    } @else if (assets.rootError()) {
-      <div class="filesystem-state" role="alert">
-        <p class="state-title">Could not load assets</p>
-        <p class="state-text">{{ assets.rootError() }}</p>
-        <button type="button" class="retry-button" (click)="retryRoot()">Retry</button>
-      </div>
-    } @else if (filters.viewMode() === 'list') {
-      @if (listNodes().length === 0) {
+  <div
+    class="filesystem-card"
+    [attr.aria-busy]="filters.viewMode() === 'list' ? assets.listLoading() : assets.rootLoading()"
+  >
+    @if (filters.viewMode() === 'list') {
+      @if (assets.listLoading() && !assets.listLoaded()) {
+        <div class="filesystem-state" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <p class="state-text">Loading assets...</p>
+        </div>
+      } @else if (assets.listError()) {
+        <div class="filesystem-state" role="alert">
+          <p class="state-title">Could not load assets</p>
+          <p class="state-text">{{ assets.listError() }}</p>
+          <button type="button" class="retry-button" (click)="retryList()">Retry</button>
+        </div>
+      } @else if (listNodes().length === 0) {
         <div class="filesystem-state">
           <p class="state-title">
             {{ hasActiveFilters() ? 'No matching assets' : 'No assets yet' }}
@@ -67,6 +70,17 @@
           }
         </div>
       }
+    } @else if (assets.rootLoading() && !assets.loaded()) {
+      <div class="filesystem-state" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="state-text">Loading assets...</p>
+      </div>
+    } @else if (assets.rootError()) {
+      <div class="filesystem-state" role="alert">
+        <p class="state-title">Could not load assets</p>
+        <p class="state-text">{{ assets.rootError() }}</p>
+        <button type="button" class="retry-button" (click)="retryRoot()">Retry</button>
+      </div>
     } @else if (visibleRootIds().length === 0) {
       <div class="filesystem-state">
         <p class="state-title">

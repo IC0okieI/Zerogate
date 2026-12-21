@@ -22,9 +22,13 @@ export class AssetService {
   private readonly folderRequestVersions = new Map<string, number>();
 
   private readonly _rootIds = signal<readonly string[]>([]);
+  private readonly _listAssets = signal<readonly AssetDto[]>([]);
   private readonly _rootLoading = signal(false);
   private readonly _rootError = signal<string | null>(null);
   private readonly _loaded = signal(false);
+  private readonly _listLoading = signal(false);
+  private readonly _listError = signal<string | null>(null);
+  private readonly _listLoaded = signal(false);
   private readonly _projectId = signal<string | null>(null);
   private readonly _dataVersion = signal(0);
 
@@ -32,9 +36,13 @@ export class AssetService {
   private requestVersion = 0;
 
   readonly rootIds = this._rootIds.asReadonly();
+  readonly listAssets = this._listAssets.asReadonly();
   readonly rootLoading = this._rootLoading.asReadonly();
   readonly rootError = this._rootError.asReadonly();
   readonly loaded = this._loaded.asReadonly();
+  readonly listLoading = this._listLoading.asReadonly();
+  readonly listError = this._listError.asReadonly();
+  readonly listLoaded = this._listLoaded.asReadonly();
   readonly projectId = this._projectId.asReadonly();
   readonly dataVersion = this._dataVersion.asReadonly();
 
@@ -57,18 +65,54 @@ export class AssetService {
     await this.loadRoot(projectId);
   }
 
+  async ensureListLoaded(): Promise<void> {
+    if (this._listLoaded() || this._listLoading()) {
+      return;
+    }
+
+    await this.loadList();
+  }
+
+  async loadList(): Promise<void> {
+    const projectId = this.activeProjectId;
+    if (!projectId || this._listLoading()) {
+      return;
+    }
+
+    const version = this.requestVersion;
+    this._listLoading.set(true);
+    this._listError.set(null);
+
+    const result = await this.backend.get<AssetApiDto[]>(`projects/${projectId}/assets`);
+    if (version !== this.requestVersion) {
+      return;
+    }
+
+    this._listLoading.set(false);
+
+    if (!result.success || !result.data) {
+      this._listError.set(result.error ?? 'Could not load assets.');
+      return;
+    }
+
+    this._listAssets.set(
+      this.sortListAssets(result.data.filter((asset) => !asset.isDirectory).map(normalizeAssetDto)),
+    );
+    this._listLoaded.set(true);
+  }
+
   async updateAssetStatus(
     assetId: string,
     status: AssetStatus,
   ): Promise<BackendResult<AssetApiDto>> {
     const projectId = this.activeProjectId;
-    const node = this.nodes.get(assetId)?.();
+    const asset = this.getAsset(assetId);
 
-    if (!projectId || !node) {
+    if (!projectId || !asset) {
       return { success: false, error: 'Asset is no longer available.' };
     }
 
-    if (node.status === status) {
+    if (asset.status === status) {
       return { success: true };
     }
 
@@ -85,9 +129,9 @@ export class AssetService {
 
   async deleteAsset(assetId: string): Promise<BackendResult<AssetApiDto>> {
     const projectId = this.activeProjectId;
-    const node = this.nodes.get(assetId)?.();
+    const asset = this.getAsset(assetId);
 
-    if (!projectId || !node) {
+    if (!projectId || !asset) {
       return { success: false, error: 'Asset is no longer available.' };
     }
 
@@ -104,6 +148,21 @@ export class AssetService {
 
   getNode(assetId: string): AssetNode | undefined {
     return this.nodes.get(assetId)?.();
+  }
+
+  getAsset(assetId: string): AssetDto | undefined {
+    return this.nodes.get(assetId)?.() ?? this._listAssets().find((asset) => asset.id === assetId);
+  }
+
+  getFilteredListAssets(statusFilter: AssetStatusFilter, query: string): readonly AssetDto[] {
+    const normalizedQuery = query.trim().toLowerCase();
+
+    return this._listAssets().filter((asset) => {
+      const statusMatches = statusFilter === 'all' || asset.status === statusFilter;
+      const queryMatches = !normalizedQuery || asset.name.toLowerCase().includes(normalizedQuery);
+
+      return statusMatches && queryMatches;
+    });
   }
 
   getVisibleChildIds(
@@ -124,42 +183,78 @@ export class AssetService {
     );
   }
 
-  getFlatListNodes(statusFilter: AssetStatusFilter, query: string): readonly AssetNode[] {
-    const normalizedQuery = query.trim().toLowerCase();
-    const result: AssetNode[] = [];
-    const visited = new Set<string>();
+  upsertAsset(dto: AssetApiDto): void {
+    if (dto.projectId !== this.activeProjectId) {
+      return;
+    }
 
-    const walk = (parentId: string | null): void => {
-      for (const childId of this.getRawChildIds(parentId)) {
-        if (visited.has(childId)) {
-          continue;
-        }
+    const asset = normalizeAssetDto(dto);
+    const listChanged = this.syncListAsset(asset);
+    const existingSignal = this.nodes.get(asset.id);
+    const existing = existingSignal?.();
 
-        visited.add(childId);
-        const node = this.nodes.get(childId)?.();
-        if (!node) {
-          continue;
-        }
-
-        if (node.isDirectory) {
-          if (!normalizedQuery || node.name.toLowerCase().includes(normalizedQuery)) {
-            result.push(node);
-          }
-          walk(node.id);
-          continue;
-        }
-
-        const statusMatches = statusFilter === 'all' || node.status === statusFilter;
-        const queryMatches = !normalizedQuery || node.name.toLowerCase().includes(normalizedQuery);
-
-        if (statusMatches && queryMatches) {
-          result.push(node);
-        }
+    if (!existing && !this.canStoreChildrenFor(asset.parentId)) {
+      if (listChanged) {
+        this.bumpDataVersion();
       }
-    };
+      return;
+    }
 
-    walk(null);
-    return result;
+    if (
+      existing &&
+      existing.parentId !== asset.parentId &&
+      !this.canStoreChildrenFor(asset.parentId)
+    ) {
+      this.detachChild(existing.parentId, asset.id);
+      this.removeSubtree(asset.id);
+      this.bumpDataVersion();
+      return;
+    }
+
+    const previousParentId = existing ? existing.parentId : null;
+
+    this.syncNode(asset);
+
+    if (existing && previousParentId !== asset.parentId) {
+      this.detachChild(previousParentId, asset.id);
+    }
+
+    if (!existing || previousParentId !== asset.parentId) {
+      this.attachChild(asset.parentId, asset.id);
+    } else {
+      this.resortParent(asset.parentId);
+    }
+
+    this.bumpDataVersion();
+  }
+
+  removeAsset(assetId: string): void {
+    const nodeSignal = this.nodes.get(assetId);
+    const subtreeIds = this.collectSubtreeIds(assetId);
+    const listHadAsset = this._listAssets().some(
+      (asset) =>
+        subtreeIds.has(asset.id) || (asset.parentId !== null && subtreeIds.has(asset.parentId)),
+    );
+
+    if (nodeSignal) {
+      const node = nodeSignal();
+      this.detachChild(node.parentId, assetId);
+      this.removeSubtree(assetId);
+    }
+
+    if (listHadAsset) {
+      this._listAssets.set(
+        this._listAssets().filter(
+          (asset) =>
+            !subtreeIds.has(asset.id) &&
+            (asset.parentId === null || !subtreeIds.has(asset.parentId)),
+        ),
+      );
+    }
+
+    if (nodeSignal || listHadAsset) {
+      this.bumpDataVersion();
+    }
   }
 
   toggleFolder(folderId: string): void {
@@ -220,58 +315,6 @@ export class AssetService {
     if (nodeSignal().isExpanded) {
       await this.loadFolder(folderId);
     }
-  }
-
-  upsertAsset(dto: AssetApiDto): void {
-    if (dto.projectId !== this.activeProjectId) {
-      return;
-    }
-
-    const asset = normalizeAssetDto(dto);
-    const existingSignal = this.nodes.get(asset.id);
-    const existing = existingSignal?.();
-
-    if (!existing && !this.canStoreChildrenFor(asset.parentId)) {
-      return;
-    }
-
-    if (
-      existing &&
-      existing.parentId !== asset.parentId &&
-      !this.canStoreChildrenFor(asset.parentId)
-    ) {
-      this.detachChild(existing.parentId, asset.id);
-      this.removeSubtree(asset.id);
-      this.bumpDataVersion();
-      return;
-    }
-
-    const previousParentId = existing ? existing.parentId : null;
-
-    this.syncNode(asset);
-
-    if (existing && previousParentId !== asset.parentId) {
-      this.detachChild(previousParentId, asset.id);
-    }
-
-    if (!existing || previousParentId !== asset.parentId) {
-      this.attachChild(asset.parentId, asset.id);
-    } else {
-      this.resortParent(asset.parentId);
-    }
-
-    this.bumpDataVersion();
-  }
-
-  removeAsset(assetId: string): void {
-    const node = this.nodes.get(assetId)?.();
-    if (!node) {
-      return;
-    }
-
-    this.detachChild(node.parentId, assetId);
-    this.removeSubtree(assetId);
-    this.bumpDataVersion();
   }
 
   moveAsset(assetId: string, newParentId: string | null): void {
@@ -710,6 +753,51 @@ export class AssetService {
     );
   }
 
+  private syncListAsset(asset: AssetDto): boolean {
+    if (!this._listLoaded()) {
+      return false;
+    }
+
+    const current = this._listAssets();
+    const exists = current.some((item) => item.id === asset.id);
+
+    if (asset.isDirectory) {
+      if (!exists) {
+        return false;
+      }
+
+      this._listAssets.set(current.filter((item) => item.id !== asset.id));
+      return true;
+    }
+
+    const next = exists
+      ? current.map((item) => (item.id === asset.id ? asset : item))
+      : [...current, asset];
+    this._listAssets.set(this.sortListAssets(next));
+    return true;
+  }
+
+  private sortListAssets(assets: readonly AssetDto[]): AssetDto[] {
+    return [...assets].sort((left, right) => {
+      const nameComparison = left.name.localeCompare(right.name, undefined, {
+        sensitivity: 'base',
+        numeric: true,
+      });
+
+      return nameComparison || left.id.localeCompare(right.id);
+    });
+  }
+
+  private collectSubtreeIds(assetId: string, ids = new Set<string>()): Set<string> {
+    ids.add(assetId);
+
+    for (const childId of this.children.get(assetId)?.() ?? []) {
+      this.collectSubtreeIds(childId, ids);
+    }
+
+    return ids;
+  }
+
   private clearState(): void {
     this.requestVersion++;
     this.activeProjectId = null;
@@ -718,9 +806,13 @@ export class AssetService {
     this.nodes.clear();
     this.children.clear();
     this._rootIds.set([]);
+    this._listAssets.set([]);
     this._rootLoading.set(false);
     this._rootError.set(null);
     this._loaded.set(false);
+    this._listLoading.set(false);
+    this._listError.set(null);
+    this._listLoaded.set(false);
     this._projectId.set(null);
     this.bumpDataVersion();
   }

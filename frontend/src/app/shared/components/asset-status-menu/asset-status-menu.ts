@@ -36,7 +36,7 @@ export class AssetStatusMenuComponent implements OnDestroy {
 
   protected readonly currentStatus = computed<AssetStatus>(() => {
     const state = this.menu.state();
-    return state ? (this.assets.getNode(state.assetId)?.status ?? 'New') : 'New';
+    return state ? (this.assets.getAsset(state.assetId)?.status ?? 'New') : 'New';
   });
 
   constructor() {

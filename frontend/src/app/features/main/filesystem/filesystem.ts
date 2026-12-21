@@ -45,7 +45,7 @@ export class FilesystemComponent implements OnInit {
     this.assets.getVisibleChildIds(null, this.filters.statusFilter(), this.filters.searchQuery()),
   );
   protected readonly listNodes = computed(() =>
-    this.assets.getFlatListNodes(this.filters.statusFilter(), this.filters.searchQuery()),
+    this.assets.getFilteredListAssets(this.filters.statusFilter(), this.filters.searchQuery()),
   );
   protected readonly hasActiveFilters = computed(
     () => this.filters.statusFilter() !== 'all' || this.filters.searchQuery().trim().length > 0,
@@ -69,6 +69,15 @@ export class FilesystemComponent implements OnInit {
 
       untracked(() => this.assets.expandVisibleBranches(statusFilter, query));
     });
+
+    effect(() => {
+      const viewMode = this.filters.viewMode();
+      const projectId = this.assets.projectId();
+
+      if (viewMode === 'list' && projectId) {
+        untracked(() => void this.assets.ensureListLoaded());
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -79,6 +88,10 @@ export class FilesystemComponent implements OnInit {
 
   retryRoot(): void {
     void this.assets.refreshRoot();
+  }
+
+  retryList(): void {
+    void this.assets.loadList();
   }
 
   openContextMenu(event: MouseEvent, assetId: string): void {

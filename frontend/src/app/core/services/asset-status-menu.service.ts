@@ -87,13 +87,13 @@ export class AssetStatusMenuService {
       return;
     }
 
-    const node = this.assets.getNode(state.assetId);
-    if (!node) {
+    const asset = this.assets.getAsset(state.assetId);
+    if (!asset) {
       this.close();
       return;
     }
 
-    if (node.status === status) {
+    if (asset.status === status) {
       this.close(true);
       return;
     }

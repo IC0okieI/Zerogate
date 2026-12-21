@@ -517,6 +517,108 @@ describe('AssetService', () => {
     expect(service.rootIds()).toEqual(['file-a']);
   });
 
+  it('loads the list view from the all project assets endpoint', async () => {
+    const { service, get } = createService();
+    get.mockImplementation((endpoint: string) => {
+      if (endpoint.endsWith('root/list')) {
+        return Promise.resolve({
+          success: true,
+          data: [createFolder('folder-a', 'audio')],
+        });
+      }
+
+      if (endpoint === 'projects/project-1/assets') {
+        return Promise.resolve({
+          success: true,
+          data: [
+            createAsset({ id: 'file-b', name: 'zeta.txt', status: 2 }),
+            createFolder('folder-b', 'renders', 'folder-a'),
+            createAsset({ id: 'file-a', name: 'alpha.txt', parentId: 'folder-a' }),
+          ],
+        });
+      }
+
+      return Promise.resolve({ success: false, error: 'Unexpected endpoint' });
+    });
+
+    await service.openWorkspace('project-1');
+    await service.ensureListLoaded();
+
+    expect(get).toHaveBeenCalledWith('projects/project-1/assets');
+    expect(service.listLoaded()).toBe(true);
+    expect(service.listAssets().map((asset) => asset.id)).toEqual(['file-a', 'file-b']);
+    expect(service.getFilteredListAssets('Imported', '').map((asset) => asset.id)).toEqual([
+      'file-b',
+    ]);
+    expect(service.getFilteredListAssets('all', 'alpha').map((asset) => asset.id)).toEqual([
+      'file-a',
+    ]);
+  });
+
+  it('updates and deletes list assets that are not loaded in the tree', async () => {
+    const { service, get, put, deleteRequest } = createService();
+    get.mockImplementation((endpoint: string) => {
+      if (endpoint.endsWith('root/list')) {
+        return Promise.resolve({
+          success: true,
+          data: [createFolder('folder-a', 'audio')],
+        });
+      }
+
+      if (endpoint === 'projects/project-1/assets') {
+        return Promise.resolve({
+          success: true,
+          data: [
+            createAsset({
+              id: 'file-hidden',
+              name: 'hidden.txt',
+              parentId: 'folder-a',
+              status: 0,
+            }),
+          ],
+        });
+      }
+
+      return Promise.resolve({ success: false, error: 'Unexpected endpoint' });
+    });
+    put.mockResolvedValue({
+      success: true,
+      data: createAsset({
+        id: 'file-hidden',
+        name: 'hidden.txt',
+        parentId: 'folder-a',
+        status: 2,
+      }),
+    });
+    deleteRequest.mockResolvedValue({
+      success: true,
+      data: createAsset({
+        id: 'file-hidden',
+        name: 'hidden.txt',
+        parentId: 'folder-a',
+      }),
+    });
+
+    await service.openWorkspace('project-1');
+    await service.ensureListLoaded();
+
+    expect(service.getNode('file-hidden')).toBeUndefined();
+    expect(service.getAsset('file-hidden')?.status).toBe('New');
+
+    const updateResult = await service.updateAssetStatus('file-hidden', 'Imported');
+
+    expect(put).toHaveBeenCalledWith('projects/project-1/assets/file-hidden', { status: 2 });
+    expect(updateResult.success).toBe(true);
+    expect(service.getAsset('file-hidden')?.status).toBe('Imported');
+
+    const deleteResult = await service.deleteAsset('file-hidden');
+
+    expect(deleteRequest).toHaveBeenCalledWith('projects/project-1/assets/file-hidden');
+    expect(deleteResult.success).toBe(true);
+    expect(service.getAsset('file-hidden')).toBeUndefined();
+    expect(service.listAssets()).toEqual([]);
+  });
+
   it('ignores stale project responses', async () => {
     const { service, get } = createService();
     let resolveFirst!: (value: BackendListResult) => void;

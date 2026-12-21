@@ -68,6 +68,16 @@ public class AssetRepository : IAssetRepository
         return rootAssets.ToDtoList();
     }
 
+    public async Task<IEnumerable<AssetDto>> GetAllAssetsByProjectId(Guid projectId)
+    {
+        var assets = await _context.Assets
+            .AsNoTracking()
+            .Where(a => a.ProjectId == projectId)
+            .ToListAsync();
+
+        return assets.ToDtoList();
+    }
+
     public async Task<IEnumerable<AssetDto>> ListFolderAsync(Guid projectId, Guid folderId)
     {
         var folderAssets = await _context.Assets

@@ -25,7 +25,7 @@ export class AssetStatusDropdownComponent implements OnDestroy {
   private readonly contextMenu = inject(AssetContextMenuService);
 
   protected readonly currentStatus = computed(
-    () => this.assets.getNode(this.assetId())?.status ?? 'New',
+    () => this.assets.getAsset(this.assetId())?.status ?? 'New',
   );
   protected readonly currentStatusLabel = computed(() => getAssetStatusLabel(this.currentStatus()));
   protected readonly triggerClass = computed(

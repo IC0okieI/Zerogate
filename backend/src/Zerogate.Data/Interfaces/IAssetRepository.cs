@@ -10,6 +10,7 @@ public interface IAssetRepository
     // Read
     Task<IEnumerable<AssetDto>> ListRootFolderAsync(Guid projectId);
     Task<IEnumerable<AssetDto>> ListFolderAsync(Guid projectId, Guid folderId);
+    Task<IEnumerable<AssetDto>> GetAllAssetsByProjectId(Guid projectId);
     Task<string?> GetFullAssetPathByIdAsync(Guid projectId, Guid assetId);
     Task<AssetDto?> GetAssetByIdAsync(Guid projectId, Guid assetId);
 
