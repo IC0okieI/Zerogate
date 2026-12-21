@@ -51,7 +51,10 @@
       </div>
 
       @if (!asset.isDirectory) {
-        <app-asset-status-dropdown [assetId]="asset.id" />
+        <div class="row-actions">
+          <app-asset-status-dropdown [assetId]="asset.id" />
+          <app-asset-download-button [assetId]="asset.id" />
+        </div>
       }
     </div>
 

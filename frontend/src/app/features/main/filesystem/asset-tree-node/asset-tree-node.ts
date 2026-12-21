@@ -3,12 +3,18 @@ import { DatePipe } from '@angular/common';
 import { AssetContextMenuService } from '../../../../core/services/asset-context-menu.service';
 import { AssetService } from '../../../../core/services/asset.service';
 import { WorkspaceFiltersService } from '../../workspace-filters.service';
+import { AssetDownloadButtonComponent } from '../asset-download-button/asset-download-button';
 import { AssetIconComponent } from '../asset-icon/asset-icon';
 import { AssetStatusDropdownComponent } from '../asset-status-dropdown/asset-status-dropdown';
 
 @Component({
   selector: 'app-asset-tree-node',
-  imports: [AssetIconComponent, AssetStatusDropdownComponent, DatePipe],
+  imports: [
+    AssetDownloadButtonComponent,
+    AssetIconComponent,
+    AssetStatusDropdownComponent,
+    DatePipe,
+  ],
   templateUrl: './asset-tree-node.html',
   styleUrl: './asset-tree-node.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

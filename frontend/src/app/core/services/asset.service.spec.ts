@@ -555,6 +555,36 @@ describe('AssetService', () => {
     ]);
   });
 
+  it('requests a presigned download url for an asset', async () => {
+    const { service, get } = createService();
+    get.mockImplementation((endpoint: string) => {
+      if (endpoint.endsWith('root/list')) {
+        return Promise.resolve({
+          success: true,
+          data: [createAsset({ id: 'file-a', name: 'alpha.txt' })],
+        });
+      }
+
+      if (endpoint === 'projects/project-1/assets/file-a/download-url') {
+        return Promise.resolve({
+          success: true,
+          data: 'https://storage.example/download/file-a',
+        });
+      }
+
+      return Promise.resolve({ success: false, error: 'Unexpected endpoint' });
+    });
+
+    await service.openWorkspace('project-1');
+    const result = await service.getDownloadUrl('file-a');
+
+    expect(get).toHaveBeenLastCalledWith('projects/project-1/assets/file-a/download-url');
+    expect(result).toEqual({
+      success: true,
+      data: 'https://storage.example/download/file-a',
+    });
+  });
+
   it('updates and deletes list assets that are not loaded in the tree', async () => {
     const { service, get, put, deleteRequest } = createService();
     get.mockImplementation((endpoint: string) => {

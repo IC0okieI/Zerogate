@@ -86,6 +86,13 @@
   white-space: nowrap;
 }
 
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: var(--space-8);
+}
+
 .asset-meta {
   display: flex;
   align-items: center;

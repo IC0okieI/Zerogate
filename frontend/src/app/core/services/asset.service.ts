@@ -101,6 +101,15 @@ export class AssetService {
     this._listLoaded.set(true);
   }
 
+  async getDownloadUrl(assetId: string): Promise<BackendResult<string>> {
+    const projectId = this.activeProjectId;
+    if (!projectId) {
+      return { success: false, error: 'Asset is no longer available.' };
+    }
+
+    return this.backend.get<string>(`projects/${projectId}/assets/${assetId}/download-url`);
+  }
+
   async updateAssetStatus(
     assetId: string,
     status: AssetStatus,

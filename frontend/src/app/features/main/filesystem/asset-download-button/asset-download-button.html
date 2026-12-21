@@ -1,0 +1,19 @@
+<button
+  type="button"
+  class="download-button"
+  [class.has-error]="error()"
+  [disabled]="isDownloading()"
+  [title]="buttonTitle()"
+  [attr.aria-label]="buttonTitle()"
+  (click)="download($event)"
+>
+  @if (isDownloading()) {
+    <span class="download-spinner" aria-hidden="true"></span>
+  } @else {
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M12 3v12" />
+      <path d="m7.5 10.5 4.5 4.5 4.5-4.5" />
+      <path d="M5 20h14" />
+    </svg>
+  }
+</button>

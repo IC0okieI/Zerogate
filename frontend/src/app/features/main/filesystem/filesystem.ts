@@ -15,6 +15,7 @@ import { AssetService } from '../../../core/services/asset.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { SignalRService } from '../../../core/services/signalr-service';
 import { WorkspaceFiltersService } from '../workspace-filters.service';
+import { AssetDownloadButtonComponent } from './asset-download-button/asset-download-button';
 import { AssetIconComponent } from './asset-icon/asset-icon';
 import { AssetStatusDropdownComponent } from './asset-status-dropdown/asset-status-dropdown';
 import { AssetTreeNodeComponent } from './asset-tree-node/asset-tree-node';
@@ -22,6 +23,7 @@ import { AssetTreeNodeComponent } from './asset-tree-node/asset-tree-node';
 @Component({
   selector: 'app-filesystem',
   imports: [
+    AssetDownloadButtonComponent,
     AssetIconComponent,
     AssetStatusDropdownComponent,
     AssetTreeNodeComponent,

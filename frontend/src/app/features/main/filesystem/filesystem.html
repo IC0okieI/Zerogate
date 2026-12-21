@@ -64,7 +64,10 @@
               </div>
 
               @if (!node.isDirectory) {
-                <app-asset-status-dropdown [assetId]="node.id" />
+                <div class="row-actions">
+                  <app-asset-status-dropdown [assetId]="node.id" />
+                  <app-asset-download-button [assetId]="node.id" />
+                </div>
               }
             </div>
           }
