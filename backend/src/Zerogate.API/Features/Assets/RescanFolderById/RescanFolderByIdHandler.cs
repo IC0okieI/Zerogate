@@ -62,6 +62,7 @@ public class RescanFolderByIdHandler : IRequestHandler<RescanFolderByIdCommand, 
         }
 
         var webDavPath = $"{project.NameOnDisk}/{folderPath}";
+        _logger.LogInformation("Rescanning folder with webdav path {WebDavPath} in project {ProjectId}.", webDavPath, request.ProjectId);
         var items = await _webDavService.ListDirectoryAsync(webDavPath);
         var assets = await _assetRepository.ListFolderAsync(request.ProjectId, request.FolderId);
 

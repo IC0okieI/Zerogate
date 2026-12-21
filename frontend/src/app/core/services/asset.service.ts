@@ -136,6 +136,76 @@ export class AssetService {
     return result;
   }
 
+  async uploadFiles(parentFolderId: string, files: readonly File[]): Promise<BackendResult<void>> {
+    const projectId = this.activeProjectId;
+    if (!projectId) {
+      return { success: false, error: 'Project is no longer available.' };
+    }
+
+    const failures: string[] = [];
+    for (const file of files) {
+      const result = await this.uploadFile(projectId, parentFolderId, file);
+      if (!result.success) {
+        failures.push(`${file.name}: ${result.error ?? 'Upload failed.'}`);
+      }
+    }
+
+    if (failures.length > 0) {
+      return { success: false, error: failures.join(' ') };
+    }
+
+    return { success: true };
+  }
+
+  private async uploadFile(
+    projectId: string,
+    parentFolderId: string,
+    file: File,
+  ): Promise<BackendResult<AssetApiDto>> {
+    const query =
+      `parentFolderId=${encodeURIComponent(parentFolderId)}&name=${encodeURIComponent(file.name)}`;
+    const uploadUrlResult = await this.backend.get<string>(
+      `projects/${projectId}/assets/upload-url?${query}`,
+    );
+
+    if (!uploadUrlResult.success || !uploadUrlResult.data) {
+      return {
+        success: false,
+        error: uploadUrlResult.error ?? 'Could not create an upload link.',
+      };
+    }
+    console.log(`Uploading file ${file.name} to ${uploadUrlResult.data}...`);
+
+    try {
+      const response = await fetch(uploadUrlResult.data, {
+        method: 'POST',
+        body: file,
+        headers: file.type ? { 'Content-Type': file.type } : undefined,
+      });
+
+      if (!response.ok) {
+        return { success: false, error: `Upload failed with status ${response.status}.` };
+      }
+    } catch {
+      return { success: false, error: 'Upload failed.' };
+    }
+    console.log(`File ${file.name} uploaded successfully. Creating asset...`);
+
+    // wait for 1 second
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+
+    const createResult = await this.backend.post<AssetApiDto>(
+      `projects/${projectId}/assets`,
+      { parentFolderId, name: file.name },
+    );
+
+    if (createResult.success && createResult.data) {
+      this.upsertAsset(createResult.data);
+    }
+
+    return createResult;
+  }
+
   async deleteAsset(assetId: string): Promise<BackendResult<AssetApiDto>> {
     const projectId = this.activeProjectId;
     const asset = this.getAsset(assetId);

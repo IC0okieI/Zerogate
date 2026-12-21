@@ -43,6 +43,8 @@ namespace Zerogate.Core.Services
 
             var fullPath = $"{path}";
 
+            _logger.LogInformation($"Checking if entity exists at path: {fullPath}");
+
             try
             {
                 // is entity a file?
@@ -52,6 +54,8 @@ namespace Zerogate.Core.Services
             }
             catch
             {
+                _logger.LogWarning($"Entity at path {fullPath} does not exist as a file. Checking if it exists as a folder.");
+
                 try
                 {
                     // is entity a folder?
@@ -61,6 +65,7 @@ namespace Zerogate.Core.Services
                 }
                 catch
                 {
+                    _logger.LogWarning($"Entity at path {fullPath} does not exist as a folder either.");
                     return null;
                 }
             }

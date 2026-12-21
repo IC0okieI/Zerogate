@@ -46,6 +46,8 @@ public static class S3Setup
             return services;
         }
 
+        settings.Enabled = true;
+
         services.AddSingleton(settings);
 
         return services;

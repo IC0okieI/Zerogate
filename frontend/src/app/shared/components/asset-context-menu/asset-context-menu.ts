@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnDestroy,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { AssetContextMenuService } from '../../../core/services/asset-context-menu.service';
 
 @Component({
@@ -15,6 +22,7 @@ import { AssetContextMenuService } from '../../../core/services/asset-context-me
 export class AssetContextMenuComponent implements OnDestroy {
   protected readonly menu = inject(AssetContextMenuService);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
 
   constructor() {
     document.addEventListener('scroll', this.onDocumentScroll, true);
@@ -28,6 +36,26 @@ export class AssetContextMenuComponent implements OnDestroy {
 
   protected deleteAsset(): void {
     void this.menu.deleteAsset();
+  }
+
+  protected openFilePicker(): void {
+    if (this.menu.isUploading()) {
+      return;
+    }
+
+    this.fileInput().nativeElement.click();
+  }
+
+  protected async onFilesSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const files = input.files ? Array.from(input.files) : [];
+    input.value = '';
+
+    if (files.length === 0) {
+      return;
+    }
+
+    await this.menu.uploadFiles(files);
   }
 
   protected onDocumentClick(event: MouseEvent): void {

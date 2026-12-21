@@ -26,14 +26,16 @@ export class AssetContextMenuService {
 
   private readonly _state = signal<AssetContextMenuState | null>(null);
   private readonly _isDeleting = signal(false);
+  private readonly _isUploading = signal(false);
   private readonly _error = signal<string | null>(null);
 
   readonly state = this._state.asReadonly();
   readonly isDeleting = this._isDeleting.asReadonly();
+  readonly isUploading = this._isUploading.asReadonly();
   readonly error = this._error.asReadonly();
 
   open(assetId: string, clientX: number, clientY: number): void {
-    if (this._isDeleting()) {
+    if (this._isDeleting() || this._isUploading()) {
       return;
     }
 
@@ -46,13 +48,45 @@ export class AssetContextMenuService {
   }
 
   close(): void {
+    if (this._isUploading()) {
+      return;
+    }
+
     this._state.set(null);
     this._error.set(null);
   }
 
+  isFolder(assetId: string): boolean {
+    return this.assets.getAsset(assetId)?.isDirectory === true;
+  }
+
+  async uploadFiles(files: readonly File[]): Promise<void> {
+    const state = this._state();
+    if (!state || this._isUploading() || files.length === 0) {
+      return;
+    }
+
+    if (!this.isFolder(state.assetId)) {
+      return;
+    }
+
+    this._isUploading.set(true);
+    this._error.set(null);
+
+    const result = await this.assets.uploadFiles(state.assetId, files);
+    this._isUploading.set(false);
+
+    if (!result.success) {
+      this._error.set(result.error ?? 'Could not upload the files.');
+      return;
+    }
+
+    this.close();
+  }
+
   async deleteAsset(): Promise<void> {
     const state = this._state();
-    if (!state || this._isDeleting()) {
+    if (!state || this._isDeleting() || this._isUploading()) {
       return;
     }
 

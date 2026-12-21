@@ -8,6 +8,18 @@
     [style.max-height.px]="state.position.maxHeight"
     (contextmenu)="$event.preventDefault()"
   >
+    @if (menu.isFolder(state.assetId)) {
+      <button
+        type="button"
+        class="menu-option"
+        role="menuitem"
+        [disabled]="menu.isUploading()"
+        (click)="openFilePicker()"
+      >
+        {{ menu.isUploading() ? 'Uploading...' : 'Upload files' }}
+      </button>
+    }
+
     <button
       type="button"
       class="menu-option"
@@ -22,7 +34,7 @@
       type="button"
       class="menu-option menu-option--danger"
       role="menuitem"
-      [disabled]="menu.isDeleting()"
+      [disabled]="menu.isDeleting() || menu.isUploading()"
       (click)="deleteAsset()"
     >
       {{ menu.isDeleting() ? 'Deleting...' : 'Delete' }}
@@ -33,3 +45,11 @@
     }
   </div>
 }
+
+<input
+  #fileInput
+  type="file"
+  multiple
+  hidden
+  (change)="onFilesSelected($event)"
+/>
