@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/.angular/
+**/.vs/
+**/.vscode/
+**/.idea/
+
+.git/
+.gitignore
+
+Dockerfile*
+docker-compose*
+README.md
