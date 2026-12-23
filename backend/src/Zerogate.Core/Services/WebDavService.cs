@@ -104,6 +104,14 @@ namespace Zerogate.Core.Services
                 return null;
             }
 
+            // check if folder was already created before
+            try
+            {
+                var alreadyCreated = await _client.GetFolder($"{path}/{folderName}");
+                if (alreadyCreated != null) return alreadyCreated;
+            }
+            catch {}
+
             try
             {
                 _logger.LogInformation($"Creating directory at path: {path}");
