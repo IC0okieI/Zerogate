@@ -51,7 +51,8 @@ public class LoginController : ControllerBase
                     HttpOnly = true,
                     Secure = true,
                     SameSite = SameSiteMode.Strict,
-                    Expires = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpiryMinutes)
+                    Expires = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpiryMinutes),
+                    Path = "/",
                 }
             );
 
@@ -62,7 +63,8 @@ public class LoginController : ControllerBase
                     HttpOnly = true,
                     Secure = true,
                     SameSite = SameSiteMode.Strict,
-                    Expires = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpiryDays)
+                    Expires = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpiryDays),
+                    Path = "/",
                 }
             );
 
