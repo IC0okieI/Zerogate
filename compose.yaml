@@ -1,0 +1,12 @@
+services:
+  backend:
+    image: ghcr.io/ic0okiei/zerogate-backend:latest
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.api
+
+  frontend:
+    image: ghcr.io/ic0okiei/zerogate-frontend:latest
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
