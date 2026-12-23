@@ -1,0 +1,24 @@
+# Build stage
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Copy solution and projects
+COPY backend/Zerogate.slnx ./
+COPY backend/src/ ./src/
+
+# Restore dependencies
+RUN dotnet restore Zerogate.slnx
+
+# Publish API
+RUN dotnet publish src/Zerogate.API/Zerogate.API.csproj \
+    -c Release \
+    -o /app/publish \
+    --no-restore
+
+# Runtime state
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+WORKDIR /app
+
+COPY --from=build /app/publish .
+
+ENTRYPOINT ["dotnet", "Zerogate.API.dll"]
