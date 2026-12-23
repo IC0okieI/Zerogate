@@ -25,7 +25,7 @@ export class BackendService {
   }
 
   async refresh(): Promise<BackendResult<null>> {
-    return await this.post<null>('auth/refresh', false);
+    return await this.post<null>('auth/refresh', null, false);
   }
 
   async loginStatus(): Promise<BackendResult<null>> {
