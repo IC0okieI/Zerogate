@@ -4,6 +4,7 @@ import { ProjectService } from '../../core/services/project.service';
 import { FilesystemComponent } from './filesystem/filesystem';
 import { WorkspaceFiltersService } from './workspace-filters.service';
 import type { AssetStatusFilter, AssetViewMode } from './workspace-filters.service';
+import { SignalRService } from '../../core/services/signalr-service';
 
 @Component({
   selector: 'app-main-layout-component',
@@ -18,6 +19,13 @@ export class MainLayoutComponent {
   readonly filters = inject(WorkspaceFiltersService);
 
   readonly currentProjectName = this.projectService.currentSelectedProject?.name ?? 'No project selected';
+
+  readonly signalRService = inject(SignalRService);
+
+  constructor() {
+    // start signalR connection
+    this.signalRService.startConnection();
+  }
 
   onStatusFilterChange(event: Event): void {
     this.filters.setStatusFilter((event.target as HTMLSelectElement).value as AssetStatusFilter);
