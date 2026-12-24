@@ -143,11 +143,31 @@ export class AssetService {
     }
 
     const failures: string[] = [];
-    for (const file of files) {
-      const result = await this.uploadFile(projectId, parentFolderId, file);
-      if (!result.success) {
+    const uploadResults = await Promise.all(
+      files.map((file) => this.uploadFile(projectId, parentFolderId, file)),
+    );
+
+    const uploadedFiles: File[] = [];
+    files.forEach((file, index) => {
+      const result = uploadResults[index];
+      if (result.success) {
+        uploadedFiles.push(file);
+      } else {
         failures.push(`${file.name}: ${result.error ?? 'Upload failed.'}`);
       }
+    });
+
+    if (uploadedFiles.length > 0) {
+      const createResults = await Promise.all(
+        uploadedFiles.map((file) => this.createUploadedAsset(projectId, parentFolderId, file)),
+      );
+
+      uploadedFiles.forEach((file, index) => {
+        const result = createResults[index];
+        if (!result.success) {
+          failures.push(`${file.name}: ${result.error ?? 'Could not create asset.'}`);
+        }
+      });
     }
 
     if (failures.length > 0) {
@@ -161,7 +181,7 @@ export class AssetService {
     projectId: string,
     parentFolderId: string | null,
     file: File,
-  ): Promise<BackendResult<AssetApiDto>> {
+  ): Promise<BackendResult<void>> {
     const nameQuery = `name=${encodeURIComponent(file.name)}`;
     const query = parentFolderId
       ? `parentFolderId=${encodeURIComponent(parentFolderId)}&${nameQuery}`
@@ -176,7 +196,6 @@ export class AssetService {
         error: uploadUrlResult.error ?? 'Could not create an upload link.',
       };
     }
-    console.log(`Uploading file ${file.name} to ${uploadUrlResult.data}...`);
 
     try {
       const response = await fetch(uploadUrlResult.data, {
@@ -191,11 +210,15 @@ export class AssetService {
     } catch {
       return { success: false, error: 'Upload failed.' };
     }
-    console.log(`File ${file.name} uploaded successfully. Creating asset...`);
 
-    // wait for 1 second
-    await new Promise((resolve) => setTimeout(resolve, 5000));
+    return { success: true };
+  }
 
+  private async createUploadedAsset(
+    projectId: string,
+    parentFolderId: string | null,
+    file: File,
+  ): Promise<BackendResult<AssetApiDto>> {
     const createResult = await this.backend.post<AssetApiDto>(
       `projects/${projectId}/assets`,
       { parentFolderId, name: file.name, isFolder: false },
