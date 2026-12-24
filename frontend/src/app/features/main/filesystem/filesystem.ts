@@ -5,6 +5,7 @@ import {
   computed,
   effect,
   inject,
+  signal,
   untracked,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -15,6 +16,7 @@ import { AssetService } from '../../../core/services/asset.service';
 import { ProjectService } from '../../../core/services/project.service';
 import { SignalRService } from '../../../core/services/signalr-service';
 import { WorkspaceFiltersService } from '../workspace-filters.service';
+import { getDroppedFiles, hasDraggedFiles } from '../../../core/utils/dragged-files';
 import { AssetDownloadButtonComponent } from './asset-download-button/asset-download-button';
 import { AssetIconComponent } from './asset-icon/asset-icon';
 import { AssetStatusDropdownComponent } from './asset-status-dropdown/asset-status-dropdown';
@@ -52,6 +54,7 @@ export class FilesystemComponent implements OnInit {
   protected readonly hasActiveFilters = computed(
     () => this.filters.statusFilter() !== 'all' || this.filters.searchQuery().trim().length > 0,
   );
+  protected readonly draggingFiles = signal(false);
 
   constructor() {
     this.signalR.assetAdded$.pipe(takeUntilDestroyed()).subscribe((asset) => {
@@ -100,5 +103,43 @@ export class FilesystemComponent implements OnInit {
     event.preventDefault();
     event.stopPropagation();
     this.contextMenu.open(assetId, event.clientX, event.clientY);
+  }
+
+  onDragOver(event: DragEvent): void {
+    if (!hasDraggedFiles(event)) {
+      return;
+    }
+
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'copy';
+    }
+    this.draggingFiles.set(true);
+  }
+
+  onDragLeave(event: DragEvent): void {
+    const card = event.currentTarget as HTMLElement | null;
+    const related = event.relatedTarget;
+    if (card && related instanceof Node && card.contains(related)) {
+      return;
+    }
+
+    this.draggingFiles.set(false);
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.draggingFiles.set(false);
+
+    if (this.assets.uploading()) {
+      return;
+    }
+
+    const files = getDroppedFiles(event);
+    if (files.length === 0) {
+      return;
+    }
+
+    void this.assets.uploadFiles(null, files);
   }
 }

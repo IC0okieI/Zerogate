@@ -4,7 +4,15 @@
     role="treeitem"
     [attr.aria-expanded]="asset.isDirectory ? asset.isExpanded : null"
   >
-    <div class="asset-row" [style.--depth]="depth()" (contextmenu)="openContextMenu($event)">
+    <div
+      class="asset-row"
+      [class.drag-over]="isDragOver()"
+      [style.--depth]="depth()"
+      (contextmenu)="openContextMenu($event)"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
       @if (asset.isDirectory) {
         <button
           type="button"

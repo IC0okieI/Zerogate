@@ -7,6 +7,7 @@
 }
 
 .filesystem-card {
+  position: relative;
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -14,6 +15,43 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   background-color: var(--color-surface);
+}
+
+.filesystem-card.drag-over {
+  border-color: var(--color-accent);
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--color-accent);
+  border-radius: var(--radius-card);
+  background-color: color-mix(in srgb, var(--color-surface) 80%, transparent);
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-medium);
+  pointer-events: none;
+}
+
+.upload-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-16);
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.upload-banner--error {
+  color: var(--color-status-rejected-text);
 }
 
 .filesystem-state {

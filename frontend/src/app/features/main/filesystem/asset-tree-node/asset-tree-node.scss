@@ -22,6 +22,12 @@
   background-color: var(--color-hover);
 }
 
+.asset-row.drag-over {
+  background-color: var(--color-hover);
+  outline: 2px dashed var(--color-accent);
+  outline-offset: -2px;
+}
+
 .expand-button {
   display: inline-flex;
   align-items: center;

@@ -9,8 +9,25 @@
 } @else {
   <div
     class="filesystem-card"
+    [class.drag-over]="draggingFiles()"
     [attr.aria-busy]="filters.viewMode() === 'list' ? assets.listLoading() : assets.rootLoading()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
   >
+    @if (draggingFiles()) {
+      <div class="drop-overlay" aria-hidden="true">Drop files to upload</div>
+    }
+
+    @if (assets.uploading()) {
+      <div class="upload-banner" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Uploading files...</span>
+      </div>
+    } @else if (assets.uploadError(); as uploadError) {
+      <div class="upload-banner upload-banner--error" role="alert">{{ uploadError }}</div>
+    }
+
     @if (filters.viewMode() === 'list') {
       @if (assets.listLoading() && !assets.listLoaded()) {
         <div class="filesystem-state" aria-live="polite">

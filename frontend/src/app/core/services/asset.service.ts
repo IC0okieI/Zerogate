@@ -31,6 +31,8 @@ export class AssetService {
   private readonly _listLoaded = signal(false);
   private readonly _projectId = signal<string | null>(null);
   private readonly _dataVersion = signal(0);
+  private readonly _uploading = signal(false);
+  private readonly _uploadError = signal<string | null>(null);
 
   private activeProjectId: string | null = null;
   private requestVersion = 0;
@@ -45,6 +47,8 @@ export class AssetService {
   readonly listLoaded = this._listLoaded.asReadonly();
   readonly projectId = this._projectId.asReadonly();
   readonly dataVersion = this._dataVersion.asReadonly();
+  readonly uploading = this._uploading.asReadonly();
+  readonly uploadError = this._uploadError.asReadonly();
 
   async openWorkspace(projectId: string): Promise<void> {
     this.clearState();
@@ -142,8 +146,20 @@ export class AssetService {
       return { success: false, error: 'Project is no longer available.' };
     }
 
-    const failures: string[] = [];
-    const uploadResults = await Promise.all(
+    if (files.length === 0) {
+      return { success: true };
+    }
+
+    if (this._uploading()) {
+      return { success: false, error: 'An upload is already in progress.' };
+    }
+
+    this._uploading.set(true);
+    this._uploadError.set(null);
+
+    try {
+      const failures: string[] = [];
+      const uploadResults = await Promise.all(
       files.map((file) => this.uploadFile(projectId, parentFolderId, file)),
     );
 
@@ -170,11 +186,16 @@ export class AssetService {
       });
     }
 
-    if (failures.length > 0) {
-      return { success: false, error: failures.join(' ') };
-    }
+      if (failures.length > 0) {
+        const error = failures.join(' ');
+        this._uploadError.set(error);
+        return { success: false, error };
+      }
 
-    return { success: true };
+      return { success: true };
+    } finally {
+      this._uploading.set(false);
+    }
   }
 
   private async uploadFile(
