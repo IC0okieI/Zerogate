@@ -3,7 +3,9 @@ import {
   Component,
   ElementRef,
   OnDestroy,
+  effect,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { AssetContextMenuService } from '../../../core/services/asset-context-menu.service';
@@ -23,10 +25,20 @@ export class AssetContextMenuComponent implements OnDestroy {
   protected readonly menu = inject(AssetContextMenuService);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly fileInput = viewChild.required<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly folderNameInput = viewChild<ElementRef<HTMLInputElement>>('folderNameInput');
+  protected readonly creatingFolder = signal(false);
+  protected readonly folderName = signal('');
 
   constructor() {
     document.addEventListener('scroll', this.onDocumentScroll, true);
     window.addEventListener('resize', this.onViewportResize);
+
+    effect(() => {
+      if (!this.menu.state()) {
+        this.creatingFolder.set(false);
+        this.folderName.set('');
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -36,6 +48,26 @@ export class AssetContextMenuComponent implements OnDestroy {
 
   protected deleteAsset(): void {
     void this.menu.deleteAsset();
+  }
+
+  protected startCreateFolder(): void {
+    this.creatingFolder.set(true);
+    this.folderName.set('');
+    setTimeout(() => this.folderNameInput()?.nativeElement.focus());
+  }
+
+  protected onFolderNameInput(event: Event): void {
+    this.folderName.set((event.target as HTMLInputElement).value);
+  }
+
+  protected async submitCreateFolder(event: Event): Promise<void> {
+    event.preventDefault();
+    const name = this.folderName().trim();
+    if (name.length === 0) {
+      return;
+    }
+
+    await this.menu.createFolder(name);
   }
 
   protected openFilePicker(): void {

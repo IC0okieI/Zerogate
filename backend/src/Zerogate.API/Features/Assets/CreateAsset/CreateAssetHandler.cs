@@ -105,42 +105,70 @@ public class CreateAssetHandler : IRequestHandler<CreateAssetCommand, Result<Ass
             return Result<AssetDto>.Failure(DefaultErrors.Conflict);
         }
 
-        var webDavPath = parentPath is null
-            ? $"{project.NameOnDisk}/{name}"
-            : $"{project.NameOnDisk}/{parentPath}/{name}";
-        int tries_left = 10;
-        while (tries_left > 0)
+        var parentDirPath = string.Empty;
+        if (parentPath == null || parentPath == string.Empty)
         {
-            var item = await _webDavService.EntityExistsAsync(webDavPath);
-            if (item is not null)
-            {
-                _logger.LogInformation("Uploaded asset {Name} found in folder {FolderPath}.", name, webDavPath);
-                break;
-            }
-
-            tries_left--;
-            if (tries_left == 0)
-            {
-                _logger.LogWarning(
-                    "Uploaded asset {Name} not found in folder {FolderPath} after multiple attempts.",
-                    name, webDavPath);
-                return Result<AssetDto>.Failure(DefaultErrors.NotFound);
-            }
-
-            _logger.LogInformation("Uploaded asset {Name} not found in folder {FolderPath}. Retrying in 1 second...", name, webDavPath);
-            await Task.Delay(2000);
+            parentDirPath = project.NameOnDisk;
+        }
+        else
+        {
+            parentDirPath = $"{project.NameOnDisk}/{parentPath}";
         }
 
-        var extension = Path.GetExtension(name);
+        if (request.IsFolder)
+        {
+            try
+            {
+                var createdFolder = await _webDavService.CreateDirectoryAsync(parentDirPath, name);
+                if (createdFolder is null)
+                {
+                    _logger.LogError("Failed to create folder {Name} in path {Path}.", name, parentDirPath);
+                    return Result<AssetDto>.Failure(DefaultErrors.InternalServerError);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while creating folder {Name} in path {Path}.", name, parentDirPath);
+                return Result<AssetDto>.Failure(DefaultErrors.InternalServerError);
+            }
+        }
+        else
+        {
+            var webDavPath = $"{parentDirPath}/{name}";
+            int tries_left = 10;
+            while (tries_left > 0)
+            {
+                var item = await _webDavService.EntityExistsAsync(webDavPath);
+                if (item is not null)
+                {
+                    _logger.LogInformation("Uploaded asset {Name} found in folder {FolderPath}.", name, webDavPath);
+                    break;
+                }
+
+                tries_left--;
+                if (tries_left == 0)
+                {
+                    _logger.LogWarning(
+                        "Uploaded asset {Name} not found in folder {FolderPath} after multiple attempts.",
+                        name, webDavPath);
+                    return Result<AssetDto>.Failure(DefaultErrors.NotFound);
+                }
+
+                _logger.LogInformation("Uploaded asset {Name} not found in folder {FolderPath}. Retrying in 1 second...", name, webDavPath);
+                await Task.Delay(2000);
+            }
+        }
+
+        var extension = request.IsFolder ? string.Empty : Path.GetExtension(name);
         var assetDto = new AssetDto
         {
             Name = name,
             ParentId = request.ParentFolderId,
-            IsDirectory = false,
+            IsDirectory = request.IsFolder,
             Extension = extension,
             Status = AssetStatus.New,
             StatusChangedAt = DateTime.UtcNow,
-            MimeType = MimeTypeExtensions.FromExtension(extension),
+            MimeType = request.IsFolder ? MimeType.Folder : MimeTypeExtensions.FromExtension(extension),
             ProjectId = request.ProjectId
         };
 

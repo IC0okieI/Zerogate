@@ -9,7 +9,7 @@ export interface AssetContextMenuPosition {
 }
 
 export interface AssetContextMenuState {
-  assetId: string;
+  assetId: string | null;
   position: AssetContextMenuPosition;
 }
 
@@ -27,15 +27,17 @@ export class AssetContextMenuService {
   private readonly _state = signal<AssetContextMenuState | null>(null);
   private readonly _isDeleting = signal(false);
   private readonly _isUploading = signal(false);
+  private readonly _isCreatingFolder = signal(false);
   private readonly _error = signal<string | null>(null);
 
   readonly state = this._state.asReadonly();
   readonly isDeleting = this._isDeleting.asReadonly();
   readonly isUploading = this._isUploading.asReadonly();
+  readonly isCreatingFolder = this._isCreatingFolder.asReadonly();
   readonly error = this._error.asReadonly();
 
-  open(assetId: string, clientX: number, clientY: number): void {
-    if (this._isDeleting() || this._isUploading()) {
+  open(assetId: string | null, clientX: number, clientY: number): void {
+    if (this._isDeleting() || this._isUploading() || this._isCreatingFolder()) {
       return;
     }
 
@@ -48,7 +50,7 @@ export class AssetContextMenuService {
   }
 
   close(): void {
-    if (this._isUploading()) {
+    if (this._isUploading() || this._isCreatingFolder()) {
       return;
     }
 
@@ -56,7 +58,11 @@ export class AssetContextMenuService {
     this._error.set(null);
   }
 
-  isFolder(assetId: string): boolean {
+  isFolder(assetId: string | null): boolean {
+    if (assetId === null) {
+      return true;
+    }
+
     return this.assets.getAsset(assetId)?.isDirectory === true;
   }
 
@@ -84,9 +90,31 @@ export class AssetContextMenuService {
     this.close();
   }
 
+  async createFolder(name: string): Promise<boolean> {
+    const state = this._state();
+    const trimmedName = name.trim();
+    if (!state || this._isCreatingFolder() || this._isUploading() || trimmedName.length === 0) {
+      return false;
+    }
+
+    this._isCreatingFolder.set(true);
+    this._error.set(null);
+
+    const result = await this.assets.createFolder(state.assetId, trimmedName);
+    this._isCreatingFolder.set(false);
+
+    if (!result.success) {
+      this._error.set(result.error ?? 'Could not create the folder.');
+      return false;
+    }
+
+    this.close();
+    return true;
+  }
+
   async deleteAsset(): Promise<void> {
     const state = this._state();
-    if (!state || this._isDeleting() || this._isUploading()) {
+    if (!state || state.assetId === null || this._isDeleting() || this._isUploading()) {
       return;
     }
 

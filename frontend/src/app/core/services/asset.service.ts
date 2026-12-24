@@ -136,7 +136,7 @@ export class AssetService {
     return result;
   }
 
-  async uploadFiles(parentFolderId: string, files: readonly File[]): Promise<BackendResult<void>> {
+  async uploadFiles(parentFolderId: string | null, files: readonly File[]): Promise<BackendResult<void>> {
     const projectId = this.activeProjectId;
     if (!projectId) {
       return { success: false, error: 'Project is no longer available.' };
@@ -159,11 +159,13 @@ export class AssetService {
 
   private async uploadFile(
     projectId: string,
-    parentFolderId: string,
+    parentFolderId: string | null,
     file: File,
   ): Promise<BackendResult<AssetApiDto>> {
-    const query =
-      `parentFolderId=${encodeURIComponent(parentFolderId)}&name=${encodeURIComponent(file.name)}`;
+    const nameQuery = `name=${encodeURIComponent(file.name)}`;
+    const query = parentFolderId
+      ? `parentFolderId=${encodeURIComponent(parentFolderId)}&${nameQuery}`
+      : nameQuery;
     const uploadUrlResult = await this.backend.get<string>(
       `projects/${projectId}/assets/upload-url?${query}`,
     );
@@ -196,7 +198,7 @@ export class AssetService {
 
     const createResult = await this.backend.post<AssetApiDto>(
       `projects/${projectId}/assets`,
-      { parentFolderId, name: file.name },
+      { parentFolderId, name: file.name, isFolder: false },
     );
 
     if (createResult.success && createResult.data) {
@@ -204,6 +206,28 @@ export class AssetService {
     }
 
     return createResult;
+  }
+
+  async createFolder(
+    parentFolderId: string | null,
+    name: string,
+  ): Promise<BackendResult<AssetApiDto>> {
+    const projectId = this.activeProjectId;
+    if (!projectId) {
+      return { success: false, error: 'Project is no longer available.' };
+    }
+
+    const result = await this.backend.post<AssetApiDto>(`projects/${projectId}/assets`, {
+      parentFolderId,
+      name,
+      isFolder: true,
+    });
+
+    if (result.success && result.data) {
+      this.upsertAsset(result.data);
+    }
+
+    return result;
   }
 
   async deleteAsset(assetId: string): Promise<BackendResult<AssetApiDto>> {

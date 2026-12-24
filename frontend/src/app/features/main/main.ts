@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AppHeader } from '../../shared/components/header/header';
+import { AssetContextMenuService } from '../../core/services/asset-context-menu.service';
 import { ProjectService } from '../../core/services/project.service';
 import { FilesystemComponent } from './filesystem/filesystem';
 import { WorkspaceFiltersService } from './workspace-filters.service';
@@ -16,6 +17,7 @@ import { SignalRService } from '../../core/services/signalr-service';
 })
 export class MainLayoutComponent {
   private readonly projectService = inject(ProjectService);
+  private readonly contextMenu = inject(AssetContextMenuService);
   readonly filters = inject(WorkspaceFiltersService);
 
   readonly currentProjectName = this.projectService.currentSelectedProject?.name ?? 'No project selected';
@@ -37,5 +39,11 @@ export class MainLayoutComponent {
 
   onSearchInput(event: Event): void {
     this.filters.setSearchQuery((event.target as HTMLInputElement).value);
+  }
+
+  openRootContextMenu(event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.contextMenu.open(null, event.clientX, event.clientY);
   }
 }

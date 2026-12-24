@@ -11,6 +11,7 @@ public class CreateAssetRequest
 {
     public Guid? ParentFolderId { get; set; }
     public string? Name { get; set; }
+    public bool IsFolder { get; set; }
 }
 
 [ApiController]
@@ -44,7 +45,7 @@ public class CreateAssetController : ControllerBase
     {
         try
         {
-            var command = new CreateAssetCommand(projectId, body.ParentFolderId, body.Name ?? string.Empty);
+            var command = new CreateAssetCommand(projectId, body.ParentFolderId, body.Name ?? string.Empty, body.IsFolder);
             var result = await _mediator.Send(command);
             return result.ToActionResult();
         }

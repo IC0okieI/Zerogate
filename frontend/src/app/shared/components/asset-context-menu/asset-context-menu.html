@@ -8,7 +8,47 @@
     [style.max-height.px]="state.position.maxHeight"
     (contextmenu)="$event.preventDefault()"
   >
-    @if (menu.isFolder(state.assetId)) {
+    @if (creatingFolder()) {
+      <form class="folder-form" (submit)="submitCreateFolder($event)">
+        <input
+          #folderNameInput
+          type="text"
+          class="folder-input"
+          placeholder="Folder name"
+          aria-label="Folder name"
+          [value]="folderName()"
+          [disabled]="menu.isCreatingFolder()"
+          (input)="onFolderNameInput($event)"
+        />
+        <div class="folder-form-actions">
+          <button
+            type="submit"
+            class="menu-option folder-form-button"
+            [disabled]="menu.isCreatingFolder() || folderName().trim().length === 0"
+          >
+            {{ menu.isCreatingFolder() ? 'Creating...' : 'Create' }}
+          </button>
+          <button
+            type="button"
+            class="menu-option folder-form-button"
+            [disabled]="menu.isCreatingFolder()"
+            (click)="creatingFolder.set(false)"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    } @else if (state.assetId === null) {
+      <button
+        type="button"
+        class="menu-option"
+        role="menuitem"
+        [disabled]="menu.isUploading() || menu.isCreatingFolder()"
+        (click)="startCreateFolder()"
+      >
+        Create folder
+      </button>
+
       <button
         type="button"
         class="menu-option"
@@ -18,27 +58,39 @@
       >
         {{ menu.isUploading() ? 'Uploading...' : 'Upload files' }}
       </button>
+    } @else {
+      @if (menu.isFolder(state.assetId)) {
+        <button
+          type="button"
+          class="menu-option"
+          role="menuitem"
+          [disabled]="menu.isUploading()"
+          (click)="openFilePicker()"
+        >
+          {{ menu.isUploading() ? 'Uploading...' : 'Upload files' }}
+        </button>
+      }
+
+      <button
+        type="button"
+        class="menu-option"
+        role="menuitem"
+        title="Renaming is not available yet"
+        disabled
+      >
+        Rename
+      </button>
+
+      <button
+        type="button"
+        class="menu-option menu-option--danger"
+        role="menuitem"
+        [disabled]="menu.isDeleting() || menu.isUploading()"
+        (click)="deleteAsset()"
+      >
+        {{ menu.isDeleting() ? 'Deleting...' : 'Delete' }}
+      </button>
     }
-
-    <button
-      type="button"
-      class="menu-option"
-      role="menuitem"
-      title="Renaming is not available yet"
-      disabled
-    >
-      Rename
-    </button>
-
-    <button
-      type="button"
-      class="menu-option menu-option--danger"
-      role="menuitem"
-      [disabled]="menu.isDeleting() || menu.isUploading()"
-      (click)="deleteAsset()"
-    >
-      {{ menu.isDeleting() ? 'Deleting...' : 'Delete' }}
-    </button>
 
     @if (menu.error(); as error) {
       <p class="menu-error" role="alert">{{ error }}</p>
