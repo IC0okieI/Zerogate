@@ -1,0 +1,17 @@
+.git/
+.github/
+.gitignore
+.freebuff/
+
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/out-tsc/
+
+backend/**/bin/
+backend/**/obj/
+backend/**/.vs/
+backend/**/.vscode/
+
+*.log
+*.tmp
