@@ -59,8 +59,5 @@ secrets.json
 keys.json
 
 
-# EFCore Migrations
-Migrations/
-
 # Rest-Client Requests
 Requests/
