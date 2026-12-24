@@ -37,6 +37,27 @@ public class UserRepository : IUserRepository
         return user.ToDto();
     }
 
+    public async Task<IEnumerable<UserRoleDto>> GetUserRolesAsync(Guid userId)
+    {
+        var roles = await _context.UserRoles
+            .AsNoTracking()
+            .Where(ur => ur.UserId == userId)
+            .Include(ur => ur.Role)
+            .Include(ur => ur.User)
+            .ToListAsync();
+
+        return roles.ToDtoList();
+    }
+
+    public async Task<IEnumerable<RoleDto>> GetAllRolesAsync()
+    {
+        var roles = await _context.Roles
+            .AsNoTracking()
+            .ToListAsync();
+
+        return roles.ToDtoList();
+    }
+
     public async Task<UserDto?> CreateUserAsync(string username, string passwordHash, string passwordSalt)
     {
         var existingUser = await _context.Users

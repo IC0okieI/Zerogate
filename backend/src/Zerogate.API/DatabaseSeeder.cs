@@ -4,6 +4,7 @@ using Zerogate.Data.Entities;
 using Zerogate.Data.EntityFramework;
 using Zerogate.Data.Perms;
 using Zerogate.Core.Services;
+using Zerogate.Data.DTOs;
 
 namespace Zerogate.API;
 
@@ -30,7 +31,8 @@ public class DatabaseSeeder
         {
             await SeedPermissionsAsync();
             await SeedRolesAsync();
-            await SeedRolePermissionsAsync();
+            await SeedRolePermissionsAdminAsync();
+            await SeedRolePermissionsScgMemberAsync();
             await SeedAdminUserAsync();
             await SeedScgUserAsync();
         }
@@ -106,7 +108,7 @@ public class DatabaseSeeder
     }
 
 
-    private async Task SeedRolePermissionsAsync()
+    private async Task SeedRolePermissionsAdminAsync()
     {
         // Seed admin permissions
         var adminRole = await _context.Roles.FirstOrDefaultAsync(r => r.Name == RoleNames.Admin);
@@ -136,6 +138,64 @@ public class DatabaseSeeder
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Role permissions seeded successfully.");
+    }
+
+    private async Task SeedRolePermissionsScgMemberAsync()
+    {
+        // Seed SCG member permissions
+        var scgRole = await _context.Roles.FirstOrDefaultAsync(r => r.Name == RoleNames.ScgMember);
+        if (scgRole == null)
+        {
+            _logger.LogError("SCG member role not found. Cannot seed role permissions.");
+            return;
+        }
+
+        // scg members have permission to create scg role scoped projects
+        var roleScopedProjectPermission = new List<PermissionType>();
+        roleScopedProjectPermission.Add(
+            Permissions.Project.CreateProjects);
+
+        foreach (var permissionType in roleScopedProjectPermission)
+        {
+            Guid roleId = scgRole.Id;
+            string permissionName = permissionType.Name;
+            Guid entityId = scgRole.Id;
+            string entityType = EntityTypeNames.Role;
+
+            var permission = await _context.Permissions.FirstOrDefaultAsync(p => p.Name == permissionName);
+            if (permission == null)
+            {
+                _logger.LogError("Permission '{PermissionName}' not found. Cannot seed role permissions.", permissionName);
+                continue;
+            }
+
+            var existing = await _context.RoleEntityPermissions
+                .FirstOrDefaultAsync(rep =>
+                    rep.RoleId == roleId &&
+                    rep.PermissionId == permission.Id &&
+                    rep.EntityId == entityId &&
+                    rep.EntityType == entityType);
+
+
+            if (existing is null)
+            {
+                _context.RoleEntityPermissions.Add(new RoleEntityPermission
+                {
+                    RoleId = roleId,
+                    PermissionId = permission.Id,
+                    EntityId = entityId,
+                    EntityType = entityType
+                });
+                await _context.SaveChangesAsync();
+                _logger.LogInformation(
+                    "Granted permission '{PermissionName}' on {EntityType} {EntityId} to role {RoleId}.",
+                    permissionName, entityType, entityId, roleId);
+            }
+        }
+
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("SCG member role permissions seeded successfully.");
     }
 
 

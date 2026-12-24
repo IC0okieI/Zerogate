@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { BackendService } from './backend.service';
 import { BackendResult } from '../models/backendResult';
 import { ProjectDto } from '../models/project';
+import { CanCreateProjectsResponse } from '../models/role';
 
 const SELECTED_PROJECT_KEY = 'zerogate.selectedProjectId';
 
@@ -56,8 +57,22 @@ export class ProjectService {
     return await this.backendService.post<ProjectDto>('projects', body);
   }
 
-  async canCreateProjects(): Promise<BackendResult<boolean>> {
-    return await this.backendService.get<boolean>('projects/permissions/create');
+  async createProjectRoleScoped(
+    name: string,
+    nameOnDisk: string,
+    roleId: string,
+  ): Promise<BackendResult<ProjectDto>> {
+    let body = {
+      name: name,
+      nameOnDisk: nameOnDisk,
+      roleId: roleId,
+    };
+
+    return await this.backendService.post<ProjectDto>('projects/role-scoped', body);
+  }
+
+  async canCreateProjects(): Promise<BackendResult<CanCreateProjectsResponse>> {
+    return await this.backendService.get<CanCreateProjectsResponse>('projects/permissions/create');
   }
 
   async canEditProject(projectId: string): Promise<BackendResult<boolean>> {

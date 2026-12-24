@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 import { AppHeader } from '../../shared/components/header/header';
 import { ProjectService } from '../../core/services/project.service';
 import { ProjectDto } from '../../core/models/project';
+import { RoleDto } from '../../core/models/role';
 
 @Component({
   selector: 'settings-component',
@@ -29,7 +30,11 @@ export class SettingsComponent implements OnInit {
 
   readonly isLoading = signal(true);
   readonly loadError = signal<string | null>(null);
-  readonly canCreateProjects = signal(false);
+  readonly canCreateProjectsGlobally = signal(false);
+  readonly createRoles = signal<RoleDto[]>([]);
+  readonly canCreateProjects = computed(
+    () => this.canCreateProjectsGlobally() || this.createRoles().length > 0,
+  );
   readonly canEditCurrentProject = signal(false);
 
   readonly showCreateForm = signal(false);
@@ -37,6 +42,7 @@ export class SettingsComponent implements OnInit {
   readonly createError = signal<string | null>(null);
   createName = '';
   createNameOnDisk = '';
+  createRoleId = '';
 
   readonly showEditForm = signal(false);
   readonly isSaving = signal(false);
@@ -54,6 +60,9 @@ export class SettingsComponent implements OnInit {
   openCreateForm(): void {
     this.createName = '';
     this.createNameOnDisk = '';
+    this.createRoleId = this.canCreateProjectsGlobally()
+      ? ''
+      : (this.createRoles()[0]?.id ?? '');
     this.createError.set(null);
     this.showEditForm.set(false);
     this.showCreateForm.set(true);
@@ -79,10 +88,18 @@ export class SettingsComponent implements OnInit {
       return;
     }
 
+    const roleId = this.createRoleId;
+    if (!roleId && !this.canCreateProjectsGlobally()) {
+      this.createError.set('A role is required.');
+      return;
+    }
+
     this.isCreating.set(true);
     this.createError.set(null);
 
-    const result = await this.projectService.createProject(name, nameOnDisk);
+    const result = roleId
+      ? await this.projectService.createProjectRoleScoped(name, nameOnDisk, roleId)
+      : await this.projectService.createProject(name, nameOnDisk);
     this.isCreating.set(false);
 
     const created = result.data;
@@ -95,6 +112,7 @@ export class SettingsComponent implements OnInit {
     this.showCreateForm.set(false);
     this.createName = '';
     this.createNameOnDisk = '';
+    this.createRoleId = '';
     void this.selectProject(created.id);
   }
 
@@ -162,7 +180,9 @@ export class SettingsComponent implements OnInit {
       this.projectService.canCreateProjects(),
     ]);
 
-    this.canCreateProjects.set(createPermission.success && createPermission.data === true);
+    const createPermissionData = createPermission.success ? createPermission.data : null;
+    this.canCreateProjectsGlobally.set(createPermissionData?.global === true);
+    this.createRoles.set(createPermissionData?.rolesWithCreateProjectsPermission ?? []);
 
     const projects = projectsResult.data;
     if (!projectsResult.success || !projects) {

@@ -434,4 +434,46 @@ public class PermissionRepository : IPermissionRepository
             added, entityType, entityId, userId);
         return true;
     }
+
+    public async Task<bool> GrantEntityPermissionsToRoleAsync(Guid roleId, List<PermissionType> permissionTypes,
+        Guid entityId, string entityType)
+    {
+        var permissionNames = permissionTypes.Select(p => p.Name).ToList();
+        var permissions = await _context.Permissions
+            .Where(p => permissionNames.Contains(p.Name))
+            .ToListAsync();
+
+        var existingIds = await _context.RoleEntityPermissions
+            .Where(rep =>
+                rep.RoleId == roleId &&
+                rep.EntityId == entityId &&
+                rep.EntityType == entityType)
+            .Select(rep => rep.PermissionId)
+            .ToListAsync();
+
+        var added = 0;
+        foreach (var permission in permissions)
+        {
+            if (existingIds.Contains(permission.Id))
+                continue;
+
+            _context.RoleEntityPermissions.Add(new RoleEntityPermission
+            {
+                RoleId = roleId,
+                PermissionId = permission.Id,
+                EntityId = entityId,
+                EntityType = entityType
+            });
+            added++;
+        }
+
+        if (added == 0)
+            return false;
+
+        await _context.SaveChangesAsync();
+        _logger.LogInformation(
+            "Granted {Count} permissions on {EntityType} {EntityId} to role {RoleId}.",
+            added, entityType, entityId, roleId);
+        return true;
+    }
 }

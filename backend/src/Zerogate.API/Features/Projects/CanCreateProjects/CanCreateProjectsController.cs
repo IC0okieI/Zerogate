@@ -24,7 +24,7 @@ public class CanCreateProjectsController : ControllerBase
     [HttpGet("permissions/create")]
     [Authorize]
     [SwaggerOperation(Tags = new[] { "Projects" })]
-    [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(Result<CanCreateProjectsResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CanCreateProjects()
@@ -38,7 +38,7 @@ public class CanCreateProjectsController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "An error occurred while checking permission to create projects.");
-            return Result<bool>.Failure(DefaultErrors.InternalServerError).ToActionResult();
+            return Result<CanCreateProjectsResponseDto>.Failure(DefaultErrors.InternalServerError).ToActionResult();
         }
     }
 }

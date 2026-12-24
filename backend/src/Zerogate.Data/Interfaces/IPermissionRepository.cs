@@ -34,4 +34,5 @@ public interface IPermissionRepository
     Task<bool> RevokeEntityPermissionFromUserAsync(Guid userId, Guid permissionId, Guid entityId, string entityType);
 
     Task<bool> GrantEntityPermissionsToUserAsync(Guid userId, List<PermissionType> permissions, Guid entityId, string entityType);
+    Task<bool> GrantEntityPermissionsToRoleAsync(Guid roleId, List<PermissionType> permissions, Guid entityId, string entityType);
 }
