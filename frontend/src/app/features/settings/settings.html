@@ -46,7 +46,20 @@
         @if (canEditCurrentProject()) {
           <button type="button" class="button-secondary" (click)="openEditForm()">Edit project</button>
         }
+
+        @if (canRescanCurrentProject()) {
+          <button type="button" class="button-secondary" (click)="rescanProject()" [disabled]="isRescanning()">
+            {{ isRescanning() ? 'Rescanning...' : 'Rescan project' }}
+          </button>
+        }
       </div>
+
+      @if (rescanError()) {
+        <div class="settings-error" role="alert">{{ rescanError() }}</div>
+      }
+      @if (rescanMessage()) {
+        <p class="status-text" role="status">{{ rescanMessage() }}</p>
+      }
     }
 
     @if (showCreateForm()) {

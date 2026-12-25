@@ -36,6 +36,11 @@ export class SettingsComponent implements OnInit {
     () => this.canCreateProjectsGlobally() || this.createRoles().length > 0,
   );
   readonly canEditCurrentProject = signal(false);
+  readonly canRescanCurrentProject = signal(false);
+
+  readonly isRescanning = signal(false);
+  readonly rescanError = signal<string | null>(null);
+  readonly rescanMessage = signal<string | null>(null);
 
   readonly showCreateForm = signal(false);
   readonly isCreating = signal(false);
@@ -203,6 +208,7 @@ export class SettingsComponent implements OnInit {
       this.selectedProjectId.set('');
       this.projectService.setSelectedProject(null);
       this.canEditCurrentProject.set(false);
+      this.canRescanCurrentProject.set(false);
     }
 
     this.isLoading.set(false);
@@ -214,6 +220,9 @@ export class SettingsComponent implements OnInit {
     const project = this.projects().find((item) => item.id === projectId) ?? null;
     this.projectService.setSelectedProject(project);
     this.canEditCurrentProject.set(false);
+    this.canRescanCurrentProject.set(false);
+    this.rescanError.set(null);
+    this.rescanMessage.set(null);
 
     if (!project) {
       if (projectId) {
@@ -223,10 +232,41 @@ export class SettingsComponent implements OnInit {
       return;
     }
 
-    const permission = await this.projectService.canEditProject(project.id);
+    const [editPermission, rescanPermission] = await Promise.all([
+      this.projectService.canEditProject(project.id),
+      this.projectService.canRescanProject(project.id),
+    ]);
 
     if (this.selectedProjectId() === project.id) {
-      this.canEditCurrentProject.set(permission.success && permission.data === true);
+      this.canEditCurrentProject.set(editPermission.success && editPermission.data === true);
+      this.canRescanCurrentProject.set(
+        rescanPermission.success && rescanPermission.data === true,
+      );
     }
+  }
+
+  async rescanProject(): Promise<void> {
+    if (this.isRescanning()) {
+      return;
+    }
+
+    const project = this.currentProject();
+    if (!project) {
+      return;
+    }
+
+    this.isRescanning.set(true);
+    this.rescanError.set(null);
+    this.rescanMessage.set(null);
+
+    const result = await this.projectService.rescanProject(project.id);
+    this.isRescanning.set(false);
+
+    if (!result.success) {
+      this.rescanError.set(result.error ?? 'Could not rescan the project.');
+      return;
+    }
+
+    this.rescanMessage.set('Project rescanned.');
   }
 }

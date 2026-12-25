@@ -79,6 +79,14 @@ export class ProjectService {
     return await this.backendService.get<boolean>(`projects/permissions/edit/${projectId}`);
   }
 
+  async canRescanProject(projectId: string): Promise<BackendResult<boolean>> {
+    return await this.backendService.get<boolean>(`projects/permissions/rescan/${projectId}`);
+  }
+
+  async rescanProject(projectId: string): Promise<BackendResult<unknown>> {
+    return await this.backendService.post<unknown>(`projects/${projectId}/rescan`, {});
+  }
+
   async changeProjectName(projectId: string, newName: string): Promise<BackendResult<ProjectDto>> {
     let body = {
       newName: newName,
